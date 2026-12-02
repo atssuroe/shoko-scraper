@@ -1,0 +1,4 @@
+tmdb:2001: no single show folder under '/media/Anime'; each of its 1 folder(s) is treated as its own show (Layout B).
+tmdb:2001: '/media/Anime/Long Entry' is shared with other videos or is the managed-folder root; only per-video NFO files are written there.
+tmdb:2002: no single show folder under '/media/Anime'; each of its 1 folder(s) is treated as its own show (Layout B).
+tmdb:2002: '/media/Anime/Long Entry' is shared with other videos or is the managed-folder root; only per-video NFO files are written there.

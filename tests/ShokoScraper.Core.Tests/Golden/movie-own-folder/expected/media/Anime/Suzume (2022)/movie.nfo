@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<movie>
+  <!-- managed-by: shoko-scraper v1 -->
+  <title>Suzume</title>
+  <year>2022</year>
+  <uniqueid type="tmdb" default="true">916224</uniqueid>
+  <uniqueid type="imdb">tt16428256</uniqueid>
+  <uniqueid type="anidb">16780</uniqueid>
+</movie>

@@ -1,0 +1,21 @@
+{
+  "description": "T8 shape: a film alone in its folder gets movie.nfo and a .plexmatch.",
+  "files": [
+    {
+      "videoPath": "/media/Anime/Suzume (2022)/Suzume.mkv",
+      "managedFolderRoot": "/media/Anime",
+      "kind": "Movie",
+      "show": {
+        "title": "Suzume",
+        "year": 2022,
+        "imdbId": "tt16428256"
+      },
+      "anidbEntry": {
+        "animeId": 16780,
+        "title": "Suzume no Tojimari"
+      },
+      "episodes": [],
+      "tmdbMovieId": 916224
+    }
+  ]
+}

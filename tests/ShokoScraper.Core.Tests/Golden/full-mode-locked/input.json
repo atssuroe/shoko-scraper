@@ -1,0 +1,66 @@
+{
+  "description": "nfoMode=Full and lockData=true: plots, air dates, special placement and <lockdata>.",
+  "options": {
+    "nfoMode": "Full",
+    "lockData": true
+  },
+  "files": [
+    {
+      "videoPath": "/media/Anime/Frieren - Beyond Journey's End/Sousou no Frieren/[Group] Frieren - 01.mkv",
+      "managedFolderRoot": "/media/Anime",
+      "kind": "Episode",
+      "show": {
+        "tmdbShowId": 209867,
+        "tvdbId": 424536,
+        "imdbId": "tt22248376",
+        "title": "Frieren: Beyond Journey's End",
+        "year": 2023,
+        "plot": "An elf mage outlives her party.\r\nShe sets out again."
+      },
+      "anidbEntry": {
+        "animeId": 17617,
+        "title": "Sousou no Frieren"
+      },
+      "episodes": [
+        {
+          "season": 1,
+          "episode": 1,
+          "tmdbEpisodeId": 4800001,
+          "anidbEpisodeId": 275001,
+          "title": "The Journey's End",
+          "aired": "2023-09-29",
+          "plot": "The party returns."
+        }
+      ]
+    },
+    {
+      "videoPath": "/media/Anime/Frieren - Beyond Journey's End/Sousou no Frieren/[Group] Frieren - S1.mkv",
+      "managedFolderRoot": "/media/Anime",
+      "kind": "Episode",
+      "show": {
+        "tmdbShowId": 209867,
+        "tvdbId": 424536,
+        "imdbId": "tt22248376",
+        "title": "Frieren: Beyond Journey's End",
+        "year": 2023,
+        "plot": "An elf mage outlives her party.\r\nShe sets out again."
+      },
+      "anidbEntry": {
+        "animeId": 17617,
+        "title": "Sousou no Frieren"
+      },
+      "episodes": [
+        {
+          "season": 0,
+          "episode": 1,
+          "tmdbEpisodeId": 4800101,
+          "anidbEpisodeId": 290001,
+          "title": "Mimic",
+          "aired": "2024-01-05",
+          "airsBeforeSeason": 1,
+          "airsBeforeEpisode": 2
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shoko Scraper</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --border: #dde1e6; --text: #1d232b; --muted: #5c6673;
+    --accent: #2f6fde; --accent-text: #ffffff; --danger: #c43c3c; --ok: #24814b; --code: #f0f2f5;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #15181d; --panel: #1d2128; --border: #2e343d; --text: #e3e7ec; --muted: #9aa4b1;
+      --accent: #5b8ff0; --accent-text: #0d1014; --danger: #ef7171; --ok: #5bc584; --code: #13161b;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 20px 16px 48px; display: grid; gap: 16px; }
+  header h1 { margin: 0; font-size: 20px; }
+  header p { margin: 4px 0 0; color: var(--muted); }
+  section { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+  section h2 { margin: 0 0 4px; font-size: 16px; }
+  section > p.lead { margin: 0 0 12px; color: var(--muted); }
+  label, .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 7px 0; }
+  .row + .row, label + label { border-top: 1px solid var(--border); }
+  .hint { display: block; color: var(--muted); font-size: 12px; }
+  fieldset { border: 0; padding: 0; margin: 0 0 12px; }
+  legend { font-weight: 600; margin-bottom: 4px; padding: 0; }
+  input[type=text], input[type=number], input[type=search], select, textarea {
+    font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px;
+  }
+  input[type=number] { width: 90px; }
+  select { min-width: 180px; }
+  textarea { width: 100%; min-height: 64px; }
+  input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--accent); }
+  button { font: inherit; border-radius: 6px; padding: 7px 14px; border: 1px solid var(--border); background: var(--panel); color: var(--text); cursor: pointer; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 600; }
+  button:disabled { opacity: .55; cursor: default; }
+  .search { display: flex; gap: 8px; }
+  .search input { flex: 1; }
+  ul.results { list-style: none; margin: 10px 0 0; padding: 0; max-height: 260px; overflow-y: auto; border: 1px solid var(--border); border-radius: 6px; }
+  ul.results:empty { display: none; }
+  ul.results li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px; }
+  ul.results li + li { border-top: 1px solid var(--border); }
+  ul.results .meta { color: var(--muted); font-size: 12px; }
+  pre.report { margin: 12px 0 0; padding: 12px; background: var(--code); border: 1px solid var(--border); border-radius: 6px; max-height: 70vh; overflow: auto; font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre; }
+  .status { min-height: 1.4em; margin-top: 8px; color: var(--muted); }
+  .status.error { color: var(--danger); }
+  .status.ok { color: var(--ok); }
+  .folders { display: grid; gap: 2px; }
+  .folders label { justify-content: flex-start; border: 0; padding: 3px 0; }
+  .actions { display: flex; gap: 8px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
+  #auth { display: none; }
+  .stats { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-bottom: 4px; }
+  .stats div { display: flex; flex-direction: column; }
+  .stats b { font-size: 20px; }
+  .stats span { color: var(--muted); font-size: 12px; }
+  button.danger { color: var(--danger); border-color: var(--danger); }
+  table.recent { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 13px; }
+  table.recent th { text-align: left; color: var(--muted); font-weight: 600; padding: 4px 6px; border-bottom: 1px solid var(--border); }
+  table.recent td { padding: 4px 6px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  table.recent td.problem { color: var(--danger); }
+  h3 { font-size: 14px; margin: 16px 0 2px; }
+  details { margin-top: 8px; }
+  details summary { cursor: pointer; font-weight: 600; }
+  details ul { margin: 6px 0 0; padding-left: 18px; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+  @media (max-width: 560px) { label, .row { flex-wrap: wrap; } select { min-width: 0; width: 100%; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Shoko Scraper</h1>
+    <p>Writes <code>.plexmatch</code> and NFO files next to your anime so Plex and Jellyfin match by TMDB ID.</p>
+  </header>
+
+  <section id="auth">
+    <h2>Sign in</h2>
+    <p class="lead">Open this page from Shoko's Settings → Plugins, or paste an admin API key. The key stays in this tab only.</p>
+    <div class="search"><input id="apikey" type="text" placeholder="API key" autocomplete="off"><button class="primary" id="use-key">Use key</button></div>
+  </section>
+
+  <section>
+    <h2>Status</h2>
+    <div class="stats" id="stats"></div>
+    <div class="actions">
+      <button id="run-rebuild">Rebuild all</button>
+      <button id="run-audit">Audit library</button>
+      <button id="view-audit" hidden>View last library audit</button>
+      <button id="run-purge" class="danger">Purge all</button>
+      <span class="status" id="run-status"></span>
+    </div>
+    <div id="library" hidden>
+      <h3>Library</h3>
+      <p class="hint" id="library-when"></p>
+      <div class="stats" id="library-stats"></div>
+      <button id="library-details">Show details</button>
+      <div id="library-lists"></div>
+    </div>
+    <pre class="report" id="library-report" hidden></pre>
+    <table class="recent" id="recent" hidden>
+      <thead><tr><th>When</th><th>Show</th><th>Result</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>Dry-run audit</h2>
+    <p class="lead">Pick a series to see every file the plugin would write for it and its whole TMDB show. Nothing is written.</p>
+    <div class="search">
+      <input id="series-search" type="search" placeholder="Search series by title or AniDB ID" autocomplete="off">
+      <button id="series-go">Search</button>
+    </div>
+    <ul class="results" id="series-results"></ul>
+    <div class="status" id="audit-status"></div>
+    <div class="actions" id="report-actions" hidden>
+      <button id="copy-report">Copy report</button>
+      <button id="download-report">Download</button>
+      <span class="hint" id="report-path"></span>
+    </div>
+    <pre class="report" id="report" hidden></pre>
+  </section>
+
+  <section>
+    <h2>Settings</h2>
+    <p class="lead">Changes apply as soon as they are saved; a change to what is written re-renders every series.</p>
+    <form id="settings"></form>
+    <div class="actions"><button class="primary" id="save" disabled>Save</button><span class="status" id="settings-status"></span></div>
+  </section>
+</main>
+
+<script>
+"use strict";
+const API = "/api/plugin/shoko-scraper";
+const $ = id => document.getElementById(id);
+
+// The Web UI keeps the signed-in user's key in session storage (and in local storage with "remember me").
+// This page is served on the same origin and embedded by the Web UI, so it can read either.
+function findApiKey() {
+  try { const s = JSON.parse(sessionStorage.getItem("state") || "{}"); if (s.apiSession && s.apiSession.apikey) return s.apiSession.apikey; } catch (_) {}
+  try { const l = JSON.parse(localStorage.getItem("apiSession") || "{}"); if (l.apikey) return l.apikey; } catch (_) {}
+  return "";
+}
+let apiKey = findApiKey();
+
+async function call(method, path, body) {
+  const response = await fetch(API + path, {
+    method,
+    headers: Object.assign({ apikey: apiKey }, body === undefined ? {} : { "Content-Type": "application/json" }),
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  if (response.status === 401 || response.status === 403) {
+    $("auth").style.display = "block";
+    throw new Error(response.status === 403 ? "This needs an administrator's API key." : "Not signed in.");
+  }
+  const text = await response.text();
+  const data = text ? JSON.parse(text) : null;
+  if (!response.ok) {
+    const errors = data && data.errors ? Object.entries(data.errors).map(([k, v]) => k + ": " + [].concat(v).join(", ")).join("; ") : "";
+    throw new Error(errors || ("Request failed (" + response.status + ")."));
+  }
+  return data;
+}
+
+function setStatus(element, message, kind) {
+  element.textContent = message || "";
+  element.className = "status" + (kind ? " " + kind : "");
+}
+
+// ---- Audit ----------------------------------------------------------------
+
+let lastReport = null;
+
+async function searchSeries() {
+  const list = $("series-results");
+  list.replaceChildren();
+  setStatus($("audit-status"), "Searching…");
+  try {
+    const results = await call("GET", "/series?limit=50&search=" + encodeURIComponent($("series-search").value));
+    setStatus($("audit-status"), results.length ? "" : "No series matched.");
+    for (const series of results) {
+      const item = document.createElement("li");
+      const info = document.createElement("div");
+      const name = document.createElement("div");
+      name.textContent = series.title;
+      const meta = document.createElement("div");
+      meta.className = "meta";
+      meta.textContent = "AniDB " + series.anidbId + (series.year ? " · " + series.year : "") + " · " + series.files + " file(s)";
+      info.append(name, meta);
+      const run = document.createElement("button");
+      run.textContent = "Run audit";
+      run.addEventListener("click", () => runAudit(series, run));
+      item.append(info, run);
+      list.append(item);
+    }
+  } catch (error) {
+    setStatus($("audit-status"), error.message, "error");
+  }
+}
+
+async function runAudit(series, button) {
+  button.disabled = true;
+  setStatus($("audit-status"), "Auditing " + series.title + "…");
+  try {
+    lastReport = await call("POST", "/audit/" + series.anidbId);
+    $("report").textContent = lastReport.report;
+    $("report").hidden = false;
+    $("report-actions").hidden = false;
+    $("report-path").textContent = "Saved on the server: " + lastReport.reportPath;
+    setStatus($("audit-status"), lastReport.showCount + " show(s), " + lastReport.fileCount + " file(s) covered.", "ok");
+  } catch (error) {
+    setStatus($("audit-status"), error.message, "error");
+  } finally {
+    button.disabled = false;
+  }
+}
+
+$("series-go").addEventListener("click", searchSeries);
+$("series-search").addEventListener("keydown", event => { if (event.key === "Enter") searchSeries(); });
+$("copy-report").addEventListener("click", async () => {
+  if (!lastReport) return;
+  try { await navigator.clipboard.writeText(lastReport.report); setStatus($("audit-status"), "Report copied.", "ok"); }
+  catch (_) { setStatus($("audit-status"), "Copy is blocked here; use Download.", "error"); }
+});
+$("download-report").addEventListener("click", () => {
+  if (!lastReport) return;
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([lastReport.report], { type: "text/plain" }));
+  link.download = "shoko-scraper-audit-" + lastReport.anidbAnimeId + ".txt";
+  link.click();
+  URL.revokeObjectURL(link.href);
+});
+
+// ---- Settings -------------------------------------------------------------
+
+const SETTINGS = [
+  { group: "General", key: "enabled", type: "bool", label: "Enabled", hint: "Write sidecar files when Shoko identifies, moves or deletes files." },
+  { group: "General", key: "dryRun", type: "bool", label: "Dry run", hint: "Log every file that would be written or deleted, and change nothing on disk." },
+  { group: "Output", key: "writePlexmatch", type: "bool", label: "Write .plexmatch (Plex)" },
+  { group: "Output", key: "writeNfo", type: "bool", label: "Write NFO (Jellyfin, Plex NFO agent)", hint: "Turn off Jellyfin's own NFO saver for these libraries." },
+  { group: "Output", key: "nfoMode", type: "enum", label: "NFO content", options: [["Identity", "Identity only"], ["Full", "Full (plots, air dates)"]] },
+  { group: "Output", key: "lockData", type: "bool", label: "Lock metadata in Jellyfin", hint: "Stops edits in the media server's UI." },
+  { group: "Output", key: "seasonNamesFromAnidb", type: "bool", label: "Name seasons after AniDB entries", hint: "Only when one AniDB entry is exactly one TMDB season." },
+  { group: "Output", key: "preferredTitleLanguage", type: "enum", label: "Title language", options: [["Shoko", "Shoko's preferred title"], ["Romaji", "Romaji"], ["English", "English"], ["Japanese", "Japanese"]] },
+  { group: "Matching", key: "anidbFallback", type: "bool", label: "Fall back to AniDB numbering", hint: "For series with no TMDB link at all. TMDB IDs are never guessed." },
+  { group: "Matching", key: "linkGraceMinutes", type: "int", min: 0, max: 1440, label: "Wait for TMDB links (minutes)", hint: "A new file waits this long for Shoko to link it to TMDB before anything is written." },
+  { group: "Matching", key: "respectPreferredOrdering", type: "bool", label: "Use the preferred TMDB ordering", hint: "Set the same ordering on the show in Plex and Jellyfin." },
+  { group: "Matching", key: "extrasMode", type: "enum", label: "Credits, trailers and other extras", options: [["Skip", "Skip"], ["Specials", "As specials"]] },
+  { group: "Folders", key: "includeManagedFolders", type: "folders", label: "Only these managed folders", hint: "None ticked = all folders." },
+  { group: "Folders", key: "excludePathGlobs", type: "lines", label: "Never write into", hint: "One glob pattern per line, e.g. **/Extras/**" },
+  { group: "Folders", key: "fileMode", type: "text", label: "File mode", hint: "Octal such as 0664, for Docker setups. Empty = inherit." },
+  { group: "Timing", key: "debounceSeconds", type: "int", min: 0, max: 300, label: "Quiet period (seconds)" },
+  { group: "Timing", key: "maxDelaySeconds", type: "int", min: 1, max: 3600, label: "Longest wait (seconds)" },
+  { group: "Timing", key: "rebuildOnStartup", type: "bool", label: "Rebuild everything at startup" },
+];
+
+let settings = null;
+let folders = [];
+const inputs = {};
+
+function labelWith(spec, control) {
+  const label = document.createElement("label");
+  const text = document.createElement("span");
+  text.textContent = spec.label;
+  if (spec.hint) { const hint = document.createElement("span"); hint.className = "hint"; hint.textContent = spec.hint; text.append(hint); }
+  label.append(text, control);
+  return label;
+}
+
+function renderSettings() {
+  const form = $("settings");
+  form.replaceChildren();
+  const groups = {};
+  for (const spec of SETTINGS) {
+    if (!groups[spec.group]) {
+      const fieldset = document.createElement("fieldset");
+      const legend = document.createElement("legend");
+      legend.textContent = spec.group;
+      fieldset.append(legend);
+      form.append(fieldset);
+      groups[spec.group] = fieldset;
+    }
+    const value = settings[spec.key];
+    let element;
+    if (spec.type === "bool") {
+      const input = document.createElement("input");
+      input.type = "checkbox";
+      input.checked = !!value;
+      inputs[spec.key] = () => input.checked;
+      element = labelWith(spec, input);
+    } else if (spec.type === "int") {
+      const input = document.createElement("input");
+      input.type = "number"; input.min = spec.min; input.max = spec.max; input.value = value;
+      inputs[spec.key] = () => parseInt(input.value, 10);
+      element = labelWith(spec, input);
+    } else if (spec.type === "text") {
+      const input = document.createElement("input");
+      input.type = "text"; input.value = value || "";
+      inputs[spec.key] = () => input.value.trim();
+      element = labelWith(spec, input);
+    } else if (spec.type === "enum") {
+      const select = document.createElement("select");
+      for (const [optionValue, optionLabel] of spec.options) {
+        const option = document.createElement("option");
+        option.value = optionValue; option.textContent = optionLabel;
+        select.append(option);
+      }
+      select.value = value;
+      inputs[spec.key] = () => select.value;
+      element = labelWith(spec, select);
+    } else if (spec.type === "lines") {
+      const area = document.createElement("textarea");
+      area.value = (value || []).join("\n");
+      inputs[spec.key] = () => area.value.split("\n").map(line => line.trim()).filter(Boolean);
+      element = document.createElement("div");
+      element.className = "row";
+      element.style.display = "block";
+      const title = labelWith(spec, document.createElement("span"));
+      title.style.borderTop = "0";
+      element.append(title, area);
+    } else if (spec.type === "folders") {
+      const box = document.createElement("div");
+      box.className = "folders";
+      const checks = [];
+      if (folders.length === 0) { const none = document.createElement("span"); none.className = "hint"; none.textContent = "No managed folders."; box.append(none); }
+      for (const folder of folders) {
+        const check = document.createElement("input");
+        check.type = "checkbox"; check.checked = (value || []).includes(folder.id); check.dataset.id = folder.id;
+        const line = document.createElement("label");
+        const text = document.createElement("span");
+        text.textContent = folder.name + " — " + folder.path;
+        line.append(check, text);
+        box.append(line);
+        checks.push(check);
+      }
+      inputs[spec.key] = () => checks.filter(check => check.checked).map(check => parseInt(check.dataset.id, 10));
+      element = document.createElement("div");
+      element.className = "row";
+      element.style.display = "block";
+      const title = labelWith(spec, document.createElement("span"));
+      title.style.borderTop = "0";
+      element.append(title, box);
+    }
+    groups[spec.group].append(element);
+  }
+  $("save").disabled = false;
+}
+
+async function loadSettings() {
+  try {
+    const data = await call("GET", "/settings");
+    settings = data.settings;
+    folders = data.managedFolders;
+    renderSettings();
+  } catch (error) {
+    setStatus($("settings-status"), error.message, "error");
+  }
+}
+
+$("save").addEventListener("click", async event => {
+  event.preventDefault();
+  const updated = Object.assign({}, settings);
+  for (const [key, read] of Object.entries(inputs)) updated[key] = read();
+  $("save").disabled = true;
+  setStatus($("settings-status"), "Saving…");
+  try {
+    const result = await call("PUT", "/settings", updated);
+    settings = updated;
+    setStatus($("settings-status"), result.changed ? "Saved." : "Nothing changed.", "ok");
+  } catch (error) {
+    setStatus($("settings-status"), error.message, "error");
+  } finally {
+    $("save").disabled = false;
+  }
+});
+
+// ---- Status and bulk actions ---------------------------------------------
+
+function stat(value, label) {
+  const box = document.createElement("div");
+  const number = document.createElement("b");
+  number.textContent = value;
+  const text = document.createElement("span");
+  text.textContent = label;
+  box.append(number, text);
+  return box;
+}
+
+function describe(run) {
+  if (run.deferred) return "waiting for Shoko to link it";
+  const verb = run.dryRun ? "would write " : "wrote ";
+  const parts = [verb + run.written];
+  if (run.deleted) parts.push((run.dryRun ? "would delete " : "deleted ") + run.deleted);
+  if (run.unchanged + run.adopted) parts.push(run.unchanged + run.adopted + " unchanged");
+  if (run.conflicts.length) parts.push(run.conflicts.length + " conflict(s): " + run.conflicts.join("; "));
+  if (run.failures.length) parts.push(run.failures.length + " failure(s): " + run.failures.join("; "));
+  return parts.join(", ");
+}
+
+async function loadStatus() {
+  try {
+    const status = await call("GET", "/status");
+    const stats = $("stats");
+    stats.replaceChildren(
+      stat(status.enabled ? (status.dryRun ? "Dry run" : "On") : "Off", "Writing"),
+      stat(status.ownedFiles, "Files written by the plugin"),
+      stat(status.queued, "Shows waiting"),
+      stat(status.bulkRunning ? "Running" : "Idle", "Rebuild / audit / purge"));
+    $("view-audit").hidden = !status.lastLibraryAudit;
+    const library = status.library;
+    $("library").hidden = !library;
+    if (library) {
+      $("library-when").textContent = "From the last " + (library.fromAudit ? "library audit (what would happen)" : "rebuild") + ", " + new Date(library.at).toLocaleString() + ".";
+      $("library-stats").replaceChildren(
+        stat(library.shows, "Shows"),
+        stat(library.skipped, "Files not written"),
+        stat(library.perFolderShows, "Shows without a show folder"),
+        stat(library.conflicts, "Conflicts"),
+        stat(library.failures, "Failures"),
+        stat(library.deferred, "Waiting for links"));
+    }
+    const body = $("recent").querySelector("tbody");
+    body.replaceChildren();
+    for (const run of status.recent) {
+      const row = document.createElement("tr");
+      const when = document.createElement("td");
+      when.textContent = new Date(run.at).toLocaleString();
+      const show = document.createElement("td");
+      show.textContent = run.showKey;
+      const result = document.createElement("td");
+      result.textContent = describe(run);
+      if (run.conflicts.length || run.failures.length) result.className = "problem";
+      row.append(when, show, result);
+      body.append(row);
+    }
+    $("recent").hidden = status.recent.length === 0;
+  } catch (error) {
+    setStatus($("run-status"), error.message, "error");
+  }
+}
+
+async function runBulk(action, confirmText) {
+  if (confirmText && !confirm(confirmText)) return;
+  setStatus($("run-status"), "Starting…");
+  try {
+    await call("POST", "/run/" + action);
+    setStatus($("run-status"), "Queued in Shoko; progress shows in its queue. This page refreshes on its own.", "ok");
+    setTimeout(loadStatus, 1500);
+  } catch (error) {
+    setStatus($("run-status"), error.message, "error");
+  }
+}
+
+$("run-rebuild").addEventListener("click", () => runBulk("rebuild"));
+$("run-audit").addEventListener("click", () => runBulk("audit"));
+$("run-purge").addEventListener("click", () => runBulk("purge",
+  "Delete every .plexmatch and NFO file Shoko Scraper wrote? Plex and Jellyfin fall back to file names until they are written again."));
+$("view-audit").addEventListener("click", async () => {
+  try {
+    const audit = await call("GET", "/audit/library");
+    $("library-report").textContent = audit.report;
+    $("library-report").hidden = false;
+  } catch (error) {
+    setStatus($("run-status"), error.message, "error");
+  }
+});
+
+function listSection(title, items, describeItem) {
+  const details = document.createElement("details");
+  const summary = document.createElement("summary");
+  summary.textContent = title + " (" + items.length + ")";
+  const list = document.createElement("ul");
+  for (const item of items) {
+    const entry = document.createElement("li");
+    entry.textContent = describeItem(item);
+    list.append(entry);
+  }
+  details.append(summary, list);
+  return details;
+}
+
+$("library-details").addEventListener("click", async () => {
+  try {
+    const library = await call("GET", "/library");
+    const lists = $("library-lists");
+    lists.replaceChildren();
+    const byReason = {};
+    for (const file of library.skipped) (byReason[file.reason] = byReason[file.reason] || []).push(file.path);
+    for (const [reason, paths] of Object.entries(byReason).sort((a, b) => b[1].length - a[1].length))
+      lists.append(listSection("Not written: " + reason, paths, path => path));
+    if (library.perFolderShows.length)
+      lists.append(listSection("Shows without a show folder (Jellyfin shows one series per folder)", library.perFolderShows, key => key));
+    if (library.conflicts.length) lists.append(listSection("Conflicts", library.conflicts, text => text));
+    if (library.failures.length) lists.append(listSection("Failures", library.failures, text => text));
+    if (!lists.children.length) { const none = document.createElement("p"); none.className = "hint"; none.textContent = "Nothing to report."; lists.append(none); }
+  } catch (error) {
+    setStatus($("run-status"), error.message, "error");
+  }
+});
+
+function start() {
+  loadSettings();
+  loadStatus();
+  setInterval(() => { if (!document.hidden) loadStatus(); }, 10000);
+}
+
+$("use-key").addEventListener("click", () => {
+  apiKey = $("apikey").value.trim();
+  $("auth").style.display = "none";
+  start();
+});
+
+if (!apiKey) $("auth").style.display = "block";
+else start();
+</script>
+</body>
+</html>

@@ -1,0 +1,102 @@
+name: release
+
+# Runs when a GitHub release is published (create the release with a tag
+# like v1.0.0). Builds the plugin with shoko-build, uploads the zip to the
+# release, and records the release in manifest.json on the `metadata`
+# branch, which is the URL Shoko's plugin browser reads:
+#   https://raw.githubusercontent.com/<owner>/<repo>/metadata/manifest.json
+#
+# Adapted from revam/dotnet-shoko-plugin-release-exporter's release workflow.
+
+on:
+  release:
+    types: [published]
+
+env:
+  METADATA_BRANCH: metadata
+  MANIFEST_PATH: manifest.json
+  ASSET_BASE_URL: ${{ github.server_url }}/${{ github.repository }}/releases/download
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      # Tests gate the release: nothing is published from a red build.
+      - name: Test
+        run: dotnet test ShokoScraper.slnx -c Release
+
+      # The live manifest replaces the stub, so the new release is added to
+      # the published list instead of a list of one. No fallback: the branch
+      # is seeded once by hand, and a missing branch stops the run here.
+      - name: Fetch the live manifest
+        run: |
+          git fetch --no-tags origin "+refs/heads/${METADATA_BRANCH}:refs/remotes/origin/${METADATA_BRANCH}"
+          git show "origin/${METADATA_BRANCH}:${MANIFEST_PATH}" > "${MANIFEST_PATH}"
+
+      # Through the environment, never interpolated into the script, so
+      # backticks or $( in the notes cannot run as commands.
+      - name: Read the release notes
+        env:
+          RELEASE_BODY: ${{ github.event.release.body }}
+        run: printf '%s' "${RELEASE_BODY}" > "${RUNNER_TEMP}/release-notes.md"
+
+      - name: Restore the build tool
+        run: dotnet tool restore
+
+      # The version comes from the tag (v1.2.3 -> 1.2.3). Every shoko-build
+      # flag goes before the bare `--`; after it, `-p:` is MSBuild's. Before
+      # it, `-p` would be shoko-build's --prune.
+      - name: Build and package
+        working-directory: src/ShokoScraper.Plugin
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          VERSION="${TAG#v}"
+          CHANNEL=Stable
+          case "${VERSION}" in *-*) CHANNEL=Dev ;; esac
+          dotnet shoko-build \
+            --configuration Release \
+            --channel "${CHANNEL}" \
+            --tag "${TAG}" \
+            --release-notes-path "${RUNNER_TEMP}/release-notes.md" \
+            --manifest "${GITHUB_WORKSPACE}/${MANIFEST_PATH}" \
+            --output "${GITHUB_WORKSPACE}/dist/ShokoScraper-{tag}-{runtime}.zip" \
+            --url "${ASSET_BASE_URL}/{tag}/ShokoScraper-{tag}-{runtime}.zip" \
+            -- "-p:Version=${VERSION}" "-p:RepositoryUrl=${{ github.server_url }}/${{ github.repository }}"
+
+      - name: Upload to the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "${TAG}" dist/*.zip --repo "${{ github.repository }}"
+
+      # The only push, and only to the metadata branch, so main never gets
+      # bot commits. Guarded: a re-run producing the same manifest is not
+      # an error.
+      - name: Commit the manifest on the metadata branch
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          cp "${MANIFEST_PATH}" "${RUNNER_TEMP}/manifest.json"
+          git reset --hard
+          git checkout -B "${METADATA_BRANCH}" "origin/${METADATA_BRANCH}"
+          cp "${RUNNER_TEMP}/manifest.json" "${MANIFEST_PATH}"
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add "${MANIFEST_PATH}"
+          if git diff --cached --quiet; then
+            echo "Manifest unchanged; nothing to commit."
+          else
+            git commit -m "ci: update manifest for ${TAG}"
+            git push origin "${METADATA_BRANCH}"
+          fi

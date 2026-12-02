@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The Shoko-facing half: plugin identity, configuration, event bridge. All file-format logic is in ShokoScraper.Core. -->
+  <PropertyGroup>
+    <RootNamespace>ShokoScraper.Plugin</RootNamespace>
+    <AssemblyName>ShokoScraper</AssemblyName>
+    <OutputType>Library</OutputType>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <Version>0.1.0</Version>
+  </PropertyGroup>
+
+  <PropertyGroup Label="Plugin">
+    <!-- Never change PluginID: Shoko keys the plugin's settings, data folder and enabled state on it. -->
+    <PluginID>6c617342-b380-453e-8d78-192777c55a74</PluginID>
+    <PluginName>Shoko Scraper</PluginName>
+    <PluginOverview>Writes .plexmatch and NFO sidecar files next to your anime, so Plex and Jellyfin match every file by TMDB ID without a virtual file system.</PluginOverview>
+    <PluginNamespace>shoko-scraper</PluginNamespace>
+    <PluginTags>plex,jellyfin,nfo,plexmatch,tmdb,hosted-service,filesystem</PluginTags>
+    <PluginGenerateClass>true</PluginGenerateClass>
+    <PluginClassName>ShokoScraperPlugin</PluginClassName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Shoko.Abstractions" Version="6.0.0" ExcludeAssets="runtime" />
+    <PackageReference Include="Shoko.BuildTools.Targets" Version="0.8.1" PrivateAssets="All" ExcludeAssets="runtime" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="..\ShokoScraper.Core\ShokoScraper.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="ShokoScraper.Plugin.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Web\index.html" LogicalName="ShokoScraper.Plugin.Web.index.html" />
+  </ItemGroup>
+</Project>

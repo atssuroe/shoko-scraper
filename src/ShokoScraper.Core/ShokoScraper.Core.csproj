@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The Shoko-free core: model, layout, renderers and sync. Must never reference Shoko. -->
+  <PropertyGroup>
+    <RootNamespace>ShokoScraper.Core</RootNamespace>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="ShokoScraper.Core.Tests" />
+  </ItemGroup>
+</Project>

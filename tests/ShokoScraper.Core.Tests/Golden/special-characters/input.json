@@ -1,0 +1,78 @@
+{
+  "description": "Non-Latin, '#', '&', '<', a leading space and a line break in a title. File names stay exact; text is escaped and cleaned.",
+  "files": [
+    {
+      "videoPath": "/media/Anime/葬送のフリーレン/葬送のフリーレン 第01話.mkv",
+      "managedFolderRoot": "/media/Anime",
+      "kind": "Episode",
+      "show": {
+        "tmdbShowId": 209867,
+        "tvdbId": 424536,
+        "imdbId": "tt22248376",
+        "title": "葬送のフリーレン & <Friends>",
+        "year": 2023
+      },
+      "anidbEntry": {
+        "animeId": 17617,
+        "title": "葬送のフリーレン"
+      },
+      "episodes": [
+        {
+          "season": 1,
+          "episode": 1,
+          "tmdbEpisodeId": 4800001,
+          "anidbEpisodeId": 275001,
+          "title": "冒険の終わり\nThe End"
+        }
+      ]
+    },
+    {
+      "videoPath": "/media/Anime/葬送のフリーレン/#2 Hash first.mkv",
+      "managedFolderRoot": "/media/Anime",
+      "kind": "Episode",
+      "show": {
+        "tmdbShowId": 209867,
+        "tvdbId": 424536,
+        "imdbId": "tt22248376",
+        "title": "葬送のフリーレン & <Friends>",
+        "year": 2023
+      },
+      "anidbEntry": {
+        "animeId": 17617,
+        "title": "葬送のフリーレン"
+      },
+      "episodes": [
+        {
+          "season": 1,
+          "episode": 2,
+          "tmdbEpisodeId": 4800002,
+          "anidbEpisodeId": 275002
+        }
+      ]
+    },
+    {
+      "videoPath": "/media/Anime/葬送のフリーレン/ 03 leading space.mkv",
+      "managedFolderRoot": "/media/Anime",
+      "kind": "Episode",
+      "show": {
+        "tmdbShowId": 209867,
+        "tvdbId": 424536,
+        "imdbId": "tt22248376",
+        "title": "葬送のフリーレン & <Friends>",
+        "year": 2023
+      },
+      "anidbEntry": {
+        "animeId": 17617,
+        "title": "葬送のフリーレン"
+      },
+      "episodes": [
+        {
+          "season": 1,
+          "episode": 3,
+          "tmdbEpisodeId": 4800003,
+          "anidbEpisodeId": 275003
+        }
+      ]
+    }
+  ]
+}

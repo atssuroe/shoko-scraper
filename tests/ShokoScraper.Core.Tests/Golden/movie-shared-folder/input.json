@@ -1,0 +1,37 @@
+{
+  "description": "Two films in one folder: no folder-level files, one NFO per video, and a warning per film.",
+  "files": [
+    {
+      "videoPath": "/media/Anime/Movies/Suzume.mkv",
+      "managedFolderRoot": "/media/Anime",
+      "kind": "Movie",
+      "show": {
+        "title": "Suzume",
+        "year": 2022,
+        "imdbId": "tt16428256"
+      },
+      "anidbEntry": {
+        "animeId": 16780,
+        "title": "Suzume no Tojimari"
+      },
+      "episodes": [],
+      "tmdbMovieId": 916224
+    },
+    {
+      "videoPath": "/media/Anime/Movies/Your Name.mkv",
+      "managedFolderRoot": "/media/Anime",
+      "kind": "Movie",
+      "show": {
+        "title": "Your Name.",
+        "year": 2016,
+        "imdbId": "tt5311514"
+      },
+      "anidbEntry": {
+        "animeId": 11829,
+        "title": "Kimi no Na wa."
+      },
+      "episodes": [],
+      "tmdbMovieId": 372058
+    }
+  ]
+}

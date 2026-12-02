@@ -1,0 +1,2 @@
+tmdb-movie:372058: '/media/Anime/Movies' holds other videos; a film needs its own folder for both servers to match it.
+tmdb-movie:916224: '/media/Anime/Movies' holds other videos; a film needs its own folder for both servers to match it.

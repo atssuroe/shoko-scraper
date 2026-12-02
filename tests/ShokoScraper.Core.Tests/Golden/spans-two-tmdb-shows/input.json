@@ -1,0 +1,49 @@
+{
+  "description": "One AniDB entry whose later episodes TMDB lists as a separate sequel show; the folder holds both, so it is shared.",
+  "files": [
+    {
+      "videoPath": "/media/Anime/Long Entry/Long Entry - 01.mkv",
+      "managedFolderRoot": "/media/Anime",
+      "kind": "Episode",
+      "show": {
+        "tmdbShowId": 2001,
+        "title": "First Show",
+        "year": 2010
+      },
+      "anidbEntry": {
+        "animeId": 6000,
+        "title": "Long Entry"
+      },
+      "episodes": [
+        {
+          "season": 1,
+          "episode": 1,
+          "tmdbEpisodeId": 20001,
+          "anidbEpisodeId": 60001
+        }
+      ]
+    },
+    {
+      "videoPath": "/media/Anime/Long Entry/Long Entry - 27.mkv",
+      "managedFolderRoot": "/media/Anime",
+      "kind": "Episode",
+      "show": {
+        "tmdbShowId": 2002,
+        "title": "Sequel Show",
+        "year": 2012
+      },
+      "anidbEntry": {
+        "animeId": 6000,
+        "title": "Long Entry"
+      },
+      "episodes": [
+        {
+          "season": 1,
+          "episode": 1,
+          "tmdbEpisodeId": 20101,
+          "anidbEpisodeId": 60027
+        }
+      ]
+    }
+  ]
+}

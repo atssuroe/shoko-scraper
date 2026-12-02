@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<episodedetails>
+  <!-- managed-by: shoko-scraper v1 -->
+  <title>The Journey's End</title>
+  <season>1</season>
+  <episode>1</episode>
+  <aired>2023-09-29</aired>
+  <plot>The party returns.</plot>
+  <uniqueid type="tmdb" default="true">4800001</uniqueid>
+  <uniqueid type="anidb">275001</uniqueid>
+  <lockdata>true</lockdata>
+</episodedetails>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<tvshow>
+  <!-- managed-by: shoko-scraper v1 -->
+  <title>Frieren: Beyond Journey's End</title>
+  <year>2023</year>
+  <uniqueid type="tmdb" default="true">209867</uniqueid>
+  <uniqueid type="tvdb">424536</uniqueid>
+  <uniqueid type="imdb">tt22248376</uniqueid>
+  <uniqueid type="anidb">18897</uniqueid>
+  <namedseason number="2">Sousou no Frieren (2026)</namedseason>
+</tvshow>

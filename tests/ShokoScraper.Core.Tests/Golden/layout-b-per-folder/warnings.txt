@@ -1,0 +1,1 @@
+tmdb:209867: no single show folder under '/media/Anime'; each of its 2 folder(s) is treated as its own show (Layout B).

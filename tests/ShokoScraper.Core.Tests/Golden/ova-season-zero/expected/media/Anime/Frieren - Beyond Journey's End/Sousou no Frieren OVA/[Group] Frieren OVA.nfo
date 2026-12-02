@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<episodedetails>
+  <!-- managed-by: shoko-scraper v1 -->
+  <title>Hero's Rest</title>
+  <season>0</season>
+  <episode>5</episode>
+  <uniqueid type="tmdb" default="true">4800105</uniqueid>
+  <uniqueid type="anidb">295001</uniqueid>
+</episodedetails>

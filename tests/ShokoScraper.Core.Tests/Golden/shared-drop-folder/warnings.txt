@@ -1,0 +1,4 @@
+tmdb:120089: no single show folder under '/media/Anime'; each of its 1 folder(s) is treated as its own show (Layout B).
+tmdb:120089: '/media/Anime/Downloads' is shared with other videos or is the managed-folder root; only per-video NFO files are written there.
+tmdb:209867: no single show folder under '/media/Anime'; each of its 1 folder(s) is treated as its own show (Layout B).
+tmdb:209867: '/media/Anime/Downloads' is shared with other videos or is the managed-folder root; only per-video NFO files are written there.

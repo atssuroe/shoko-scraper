@@ -1,0 +1,27 @@
+{
+  "description": "Files straight in the managed folder: no .plexmatch or tvshow.nfo at the library root, which would apply to every show.",
+  "files": [
+    {
+      "videoPath": "/media/Anime/Example Show - 01.mkv",
+      "managedFolderRoot": "/media/Anime",
+      "kind": "Episode",
+      "show": {
+        "tmdbShowId": 1000,
+        "title": "Example Show",
+        "year": 2020
+      },
+      "anidbEntry": {
+        "animeId": 5000,
+        "title": "Example Show"
+      },
+      "episodes": [
+        {
+          "season": 1,
+          "episode": 1,
+          "tmdbEpisodeId": 9001,
+          "anidbEpisodeId": 50001
+        }
+      ]
+    }
+  ]
+}

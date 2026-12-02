@@ -1,0 +1,63 @@
+{
+  "description": "A double-length file (one AniDB episode = TMDB E01-E02) and a batch file covering E03 and E05 (not contiguous).",
+  "files": [
+    {
+      "videoPath": "/media/Anime/Example Show/Example Show - 01-02.mkv",
+      "managedFolderRoot": "/media/Anime",
+      "kind": "Episode",
+      "show": {
+        "tmdbShowId": 1000,
+        "title": "Example Show",
+        "year": 2020
+      },
+      "anidbEntry": {
+        "animeId": 5000,
+        "title": "Example Show"
+      },
+      "episodes": [
+        {
+          "season": 1,
+          "episode": 1,
+          "tmdbEpisodeId": 9001,
+          "anidbEpisodeId": 50001,
+          "title": "Part One"
+        },
+        {
+          "season": 1,
+          "episode": 2,
+          "tmdbEpisodeId": 9002,
+          "anidbEpisodeId": 50001,
+          "title": "Part Two"
+        }
+      ]
+    },
+    {
+      "videoPath": "/media/Anime/Example Show/Example Show - 03+05.mkv",
+      "managedFolderRoot": "/media/Anime",
+      "kind": "Episode",
+      "show": {
+        "tmdbShowId": 1000,
+        "title": "Example Show",
+        "year": 2020
+      },
+      "anidbEntry": {
+        "animeId": 5000,
+        "title": "Example Show"
+      },
+      "episodes": [
+        {
+          "season": 1,
+          "episode": 3,
+          "tmdbEpisodeId": 9003,
+          "anidbEpisodeId": 50003
+        },
+        {
+          "season": 1,
+          "episode": 5,
+          "tmdbEpisodeId": 9005,
+          "anidbEpisodeId": 50005
+        }
+      ]
+    }
+  ]
+}

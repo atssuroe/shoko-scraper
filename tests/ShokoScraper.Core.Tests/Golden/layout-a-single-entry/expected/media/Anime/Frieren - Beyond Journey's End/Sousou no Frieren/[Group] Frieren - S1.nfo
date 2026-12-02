@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<episodedetails>
+  <!-- managed-by: shoko-scraper v1 -->
+  <title>Mimic</title>
+  <season>0</season>
+  <episode>1</episode>
+  <uniqueid type="tmdb" default="true">4800101</uniqueid>
+  <uniqueid type="anidb">290001</uniqueid>
+</episodedetails>

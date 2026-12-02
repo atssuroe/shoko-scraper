@@ -1,0 +1,51 @@
+{
+  "description": "T4 shape: two AniDB entries are one TMDB season; the second entry's episode 1 is S01E13.",
+  "files": [
+    {
+      "videoPath": "/media/Anime/SPY x FAMILY/Spy x Family/Spy x Family - 01.mkv",
+      "managedFolderRoot": "/media/Anime",
+      "kind": "Episode",
+      "show": {
+        "tmdbShowId": 120089,
+        "tvdbId": 405920,
+        "title": "SPY x FAMILY",
+        "year": 2022
+      },
+      "anidbEntry": {
+        "animeId": 16498,
+        "title": "Spy x Family"
+      },
+      "episodes": [
+        {
+          "season": 1,
+          "episode": 1,
+          "tmdbEpisodeId": 3500001,
+          "anidbEpisodeId": 260001
+        }
+      ]
+    },
+    {
+      "videoPath": "/media/Anime/SPY x FAMILY/Spy x Family Part 2/Spy x Family Part 2 - 01.mkv",
+      "managedFolderRoot": "/media/Anime",
+      "kind": "Episode",
+      "show": {
+        "tmdbShowId": 120089,
+        "tvdbId": 405920,
+        "title": "SPY x FAMILY",
+        "year": 2022
+      },
+      "anidbEntry": {
+        "animeId": 17141,
+        "title": "Spy x Family Part 2"
+      },
+      "episodes": [
+        {
+          "season": 1,
+          "episode": 13,
+          "tmdbEpisodeId": 3500013,
+          "anidbEpisodeId": 270001
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ShokoScraper.Core/ShokoScraper.Core.csproj" />
+    <Project Path="src/ShokoScraper.Plugin/ShokoScraper.Plugin.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ShokoScraper.Core.Tests/ShokoScraper.Core.Tests.csproj" />
+    <Project Path="tests/ShokoScraper.Plugin.Tests/ShokoScraper.Plugin.Tests.csproj" />
+  </Folder>
+  <Folder Name="/spike/">
+    <Project Path="spike/ApiSpike/ApiSpike.csproj" />
+  </Folder>
+</Solution>

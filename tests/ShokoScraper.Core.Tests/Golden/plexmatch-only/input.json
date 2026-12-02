@@ -1,0 +1,30 @@
+{
+  "description": "writeNfo=false: only .plexmatch files.",
+  "options": {
+    "writeNfo": false
+  },
+  "files": [
+    {
+      "videoPath": "/media/Anime/Example Show/Example Show - 01.mkv",
+      "managedFolderRoot": "/media/Anime",
+      "kind": "Episode",
+      "show": {
+        "tmdbShowId": 1000,
+        "title": "Example Show",
+        "year": 2020
+      },
+      "anidbEntry": {
+        "animeId": 5000,
+        "title": "Example Show"
+      },
+      "episodes": [
+        {
+          "season": 1,
+          "episode": 1,
+          "tmdbEpisodeId": 9001,
+          "anidbEpisodeId": 50001
+        }
+      ]
+    }
+  ]
+}

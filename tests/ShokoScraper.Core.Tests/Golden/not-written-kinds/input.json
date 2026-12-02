@@ -1,0 +1,58 @@
+{
+  "description": "Extras and unresolved files produce nothing; the episode next to them is written as normal.",
+  "files": [
+    {
+      "videoPath": "/media/Anime/Example Show/Example Show - 01.mkv",
+      "managedFolderRoot": "/media/Anime",
+      "kind": "Episode",
+      "show": {
+        "tmdbShowId": 1000,
+        "title": "Example Show",
+        "year": 2020
+      },
+      "anidbEntry": {
+        "animeId": 5000,
+        "title": "Example Show"
+      },
+      "episodes": [
+        {
+          "season": 1,
+          "episode": 1,
+          "tmdbEpisodeId": 9001,
+          "anidbEpisodeId": 50001
+        }
+      ]
+    },
+    {
+      "videoPath": "/media/Anime/Example Show/Example Show - NCOP.mkv",
+      "managedFolderRoot": "/media/Anime",
+      "kind": "Extra",
+      "show": {
+        "tmdbShowId": 1000,
+        "title": "Example Show",
+        "year": 2020
+      },
+      "anidbEntry": {
+        "animeId": 5000,
+        "title": "Example Show"
+      },
+      "episodes": []
+    },
+    {
+      "videoPath": "/media/Anime/Example Show/Unknown.mkv",
+      "managedFolderRoot": "/media/Anime",
+      "kind": "Unresolved",
+      "show": {
+        "tmdbShowId": 1000,
+        "title": "Example Show",
+        "year": 2020
+      },
+      "anidbEntry": {
+        "animeId": 5000,
+        "title": "Example Show"
+      },
+      "episodes": [],
+      "skipReason": "no TMDB link"
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "description": "T5 shape: an AniDB OVA entry linked to TMDB S00E05 in its own folder next to season 1.",
+  "files": [
+    {
+      "videoPath": "/media/Anime/Frieren - Beyond Journey's End/Sousou no Frieren/[Group] Frieren - 01.mkv",
+      "managedFolderRoot": "/media/Anime",
+      "kind": "Episode",
+      "show": {
+        "tmdbShowId": 209867,
+        "tvdbId": 424536,
+        "imdbId": "tt22248376",
+        "title": "Frieren: Beyond Journey's End",
+        "year": 2023
+      },
+      "anidbEntry": {
+        "animeId": 17617,
+        "title": "Sousou no Frieren"
+      },
+      "episodes": [
+        {
+          "season": 1,
+          "episode": 1,
+          "tmdbEpisodeId": 4800001,
+          "anidbEpisodeId": 275001
+        }
+      ]
+    },
+    {
+      "videoPath": "/media/Anime/Frieren - Beyond Journey's End/Sousou no Frieren OVA/[Group] Frieren OVA.mkv",
+      "managedFolderRoot": "/media/Anime",
+      "kind": "Episode",
+      "show": {
+        "tmdbShowId": 209867,
+        "tvdbId": 424536,
+        "imdbId": "tt22248376",
+        "title": "Frieren: Beyond Journey's End",
+        "year": 2023
+      },
+      "anidbEntry": {
+        "animeId": 18001,
+        "title": "Sousou no Frieren OVA"
+      },
+      "episodes": [
+        {
+          "season": 0,
+          "episode": 5,
+          "tmdbEpisodeId": 4800105,
+          "anidbEpisodeId": 295001,
+          "title": "Hero's Rest"
+        }
+      ]
+    }
+  ]
+}
