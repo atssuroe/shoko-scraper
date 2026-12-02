@@ -20,6 +20,25 @@
   "is_meta": false,
   "releases": [
     {
+      "version": "1.2.0",
+      "tag": "v1.2.0",
+      "released_at": "2026-12-02T21:34:31.1151215Z",
+      "channel": "Stable",
+      "release_notes": "Shoko Scraper 1.2.0\r\n\r\nNew\r\n- Images view on the plugin page. Shoko\u0027s own Images tab has no Banners tab, so fanart.tv banners could not be seen there. Search a series on the plugin page, click Images, and browse Banners, Posters, Backdrops, Logos and Discs. \u0022Set as preferred\u0022 works like Shoko\u0027s own; images not downloaded yet can be queued with Download.\r\n\r\nNo changes to the files the plugin writes.",
+      "is_meta": false,
+      "dependencies": [],
+      "archives": [
+        {
+          "runtime": "any",
+          "abstraction": "6.0.0",
+          "url": "https://github.com/atssuroe/shoko-scraper/releases/download/v1.2.0/ShokoScraper-v1.2.0-any.zip",
+          "checksum": "sha256:2ce49410149ec71a2331d762549e902f6cbc275cff0533d28cfc0495f8fa0a08",
+          "packed_size": 206026,
+          "unpacked_size": 571910
+        }
+      ]
+    },
+    {
       "version": "1.1.2",
       "tag": "v1.1.2",
       "released_at": "2026-12-02T21:00:26.4143485Z",
