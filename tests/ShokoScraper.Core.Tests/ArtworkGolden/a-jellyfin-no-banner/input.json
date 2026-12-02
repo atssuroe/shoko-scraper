@@ -1,0 +1,243 @@
+{
+  "description": "Two entries as seasons 1 and 2, Jellyfin only, banner slot off: no Plex aliases, no banner.",
+  "files": [
+    {
+      "videoPath": "/media/Anime/Frieren - Beyond Journey's End/Sousou no Frieren/[Group] Frieren - 01.mkv",
+      "managedFolderRoot": "/media/Anime",
+      "kind": "Episode",
+      "show": {
+        "tmdbShowId": 209867,
+        "tvdbId": 424536,
+        "imdbId": "tt22248376",
+        "title": "Frieren: Beyond Journey's End",
+        "year": 2023
+      },
+      "anidbEntry": {
+        "animeId": 17617,
+        "title": "Sousou no Frieren"
+      },
+      "episodes": [
+        {
+          "season": 1,
+          "episode": 1,
+          "tmdbEpisodeId": 4800001,
+          "anidbEpisodeId": 275001,
+          "title": "The Journey's End"
+        }
+      ]
+    },
+    {
+      "videoPath": "/media/Anime/Frieren - Beyond Journey's End/Sousou no Frieren (2026)/[Group] Frieren S2 - 01.mkv",
+      "managedFolderRoot": "/media/Anime",
+      "kind": "Episode",
+      "show": {
+        "tmdbShowId": 209867,
+        "tvdbId": 424536,
+        "imdbId": "tt22248376",
+        "title": "Frieren: Beyond Journey's End",
+        "year": 2023
+      },
+      "anidbEntry": {
+        "animeId": 18897,
+        "title": "Sousou no Frieren (2026)"
+      },
+      "episodes": [
+        {
+          "season": 2,
+          "episode": 1,
+          "tmdbEpisodeId": 4900001,
+          "anidbEpisodeId": 310001
+        }
+      ]
+    },
+    {
+      "videoPath": "/media/Anime/Frieren - Beyond Journey's End/Sousou no Frieren (2026)/[Group] Frieren S2 - 02.mkv",
+      "managedFolderRoot": "/media/Anime",
+      "kind": "Episode",
+      "show": {
+        "tmdbShowId": 209867,
+        "tvdbId": 424536,
+        "imdbId": "tt22248376",
+        "title": "Frieren: Beyond Journey's End",
+        "year": 2023
+      },
+      "anidbEntry": {
+        "animeId": 18897,
+        "title": "Sousou no Frieren (2026)"
+      },
+      "episodes": [
+        {
+          "season": 2,
+          "episode": 2,
+          "tmdbEpisodeId": 4900002,
+          "anidbEpisodeId": 310002
+        }
+      ]
+    }
+  ],
+  "artwork": {
+    "tmdb:209867": {
+      "slots": {
+        "ShowPoster": [
+          {
+            "imageId": "tmdb209867-poster-en",
+            "kind": "Poster",
+            "source": "Tmdb",
+            "format": "Jpeg",
+            "size": 100000,
+            "language": "en",
+            "rating": 5.5,
+            "votes": 8,
+            "width": 1000,
+            "height": 1500,
+            "isDefault": true
+          },
+          {
+            "imageId": "tmdb209867-poster-ja",
+            "kind": "Poster",
+            "source": "Tmdb",
+            "format": "Jpeg",
+            "size": 100000,
+            "language": "ja",
+            "rating": 6.5,
+            "votes": 20,
+            "width": 1000,
+            "height": 1500
+          },
+          {
+            "imageId": "tmdb209867-anidb-poster",
+            "kind": "Poster",
+            "source": "Anidb",
+            "format": "Jpeg",
+            "size": 100000,
+            "width": 600,
+            "height": 850
+          }
+        ],
+        "ShowBackdrop": [
+          {
+            "imageId": "tmdb209867-backdrop-en",
+            "kind": "Backdrop",
+            "source": "Tmdb",
+            "format": "Jpeg",
+            "size": 100000,
+            "language": "en",
+            "rating": 7.0,
+            "votes": 5,
+            "width": 1920,
+            "height": 1080
+          },
+          {
+            "imageId": "tmdb209867-backdrop-textless",
+            "kind": "Backdrop",
+            "source": "Tmdb",
+            "format": "Jpeg",
+            "size": 100000,
+            "rating": 5.0,
+            "votes": 2,
+            "width": 1920,
+            "height": 1080
+          }
+        ],
+        "ShowLogo": [
+          {
+            "imageId": "tmdb209867-logo-en",
+            "kind": "Logo",
+            "source": "Tmdb",
+            "format": "Png",
+            "size": 100000,
+            "language": "en",
+            "width": 800,
+            "height": 310
+          }
+        ],
+        "ShowBanner": [
+          {
+            "imageId": "tmdb209867-fanart-banner",
+            "kind": "Banner",
+            "source": "Fanart",
+            "format": "Jpeg",
+            "size": 100000,
+            "votes": 7,
+            "width": 1000,
+            "height": 185
+          }
+        ]
+      },
+      "seasonPosters": {
+        "1": [
+          {
+            "imageId": "tmdb209867-s1-poster",
+            "kind": "Poster",
+            "source": "Tmdb",
+            "format": "Jpeg",
+            "size": 100000,
+            "language": "en",
+            "width": 1000,
+            "height": 1500
+          }
+        ],
+        "2": [
+          {
+            "imageId": "tmdb209867-s2-poster",
+            "kind": "Poster",
+            "source": "Tmdb",
+            "format": "Jpeg",
+            "size": 100000,
+            "language": "en",
+            "width": 1000,
+            "height": 1500
+          }
+        ]
+      },
+      "episodeThumbs": {
+        "275001": [
+          {
+            "imageId": "tmdb209867-still-275001",
+            "kind": "Backdrop",
+            "source": "Tmdb",
+            "format": "Jpeg",
+            "size": 100000,
+            "width": 1280,
+            "height": 720
+          }
+        ],
+        "310001": [
+          {
+            "imageId": "tmdb209867-still-310001",
+            "kind": "Backdrop",
+            "source": "Tmdb",
+            "format": "Jpeg",
+            "size": 100000,
+            "width": 1280,
+            "height": 720
+          }
+        ],
+        "310002": [
+          {
+            "imageId": "tmdb209867-still-310002",
+            "kind": "Backdrop",
+            "source": "Tmdb",
+            "format": "Jpeg",
+            "size": 100000,
+            "width": 1280,
+            "height": 720
+          }
+        ]
+      },
+      "originalLanguage": "ja"
+    }
+  },
+  "options": {
+    "targets": [
+      "Jellyfin"
+    ],
+    "slots": [
+      "ShowPoster",
+      "ShowBackdrop",
+      "ShowLogo",
+      "SeasonPoster",
+      "EpisodeThumb"
+    ]
+  }
+}

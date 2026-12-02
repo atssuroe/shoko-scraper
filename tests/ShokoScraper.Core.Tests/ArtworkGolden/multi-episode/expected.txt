@@ -1,0 +1,17 @@
+## tmdb:1000
+/media/Anime/Example Show/Example Show - 01-02-thumb.jpg <- tmdb1000-still-50001
+/media/Anime/Example Show/Example Show - 01-02.jpg <- tmdb1000-still-50001 (link to /media/Anime/Example Show/Example Show - 01-02-thumb.jpg)
+/media/Anime/Example Show/Example Show - 03+05-thumb.jpg <- tmdb1000-still-50003
+/media/Anime/Example Show/Example Show - 03+05.jpg <- tmdb1000-still-50003 (link to /media/Anime/Example Show/Example Show - 03+05-thumb.jpg)
+/media/Anime/Example Show/banner.jpg <- tmdb1000-fanart-banner
+/media/Anime/Example Show/clearlogo.png <- tmdb1000-logo-en
+/media/Anime/Example Show/fanart.jpg <- tmdb1000-backdrop-textless
+/media/Anime/Example Show/poster.jpg <- tmdb1000-poster-en
+/media/Anime/Example Show/season01-poster.jpg <- tmdb1000-s1-poster
+- show / ShowPoster: Chosen tmdb1000-poster-en | Shoko's default (TMDB)
+- show / ShowBackdrop: Chosen tmdb1000-backdrop-textless | ranked (TMDB)
+- show / ShowLogo: Chosen tmdb1000-logo-en | ranked (TMDB)
+- show / ShowBanner: Chosen tmdb1000-fanart-banner | ranked (fanart.tv)
+- season 1 / SeasonPoster: Chosen tmdb1000-s1-poster | ranked (TMDB)
+- /media/Anime/Example Show/Example Show - 01-02.mkv / EpisodeThumb: Chosen tmdb1000-still-50001 | ranked (TMDB)
+- /media/Anime/Example Show/Example Show - 03+05.mkv / EpisodeThumb: Chosen tmdb1000-still-50003 | ranked (TMDB)

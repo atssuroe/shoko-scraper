@@ -27,6 +27,10 @@ public enum LayoutKind
 /// </param>
 /// <param name="SingleSeason">The season every episode in the folder belongs to, or null when they differ or the folder has none.</param>
 /// <param name="CoveredFiles">For a show root, every file its show-level files speak for (the folder and its subfolders); empty otherwise.</param>
+/// <param name="IsPerFolder">
+///   A Layout B folder: its own root because the show has no single show folder there. Artwork treats it unlike a
+///   Layout A root (artwork bible section 6): no show or season art, since Plex merges such folders into one show.
+/// </param>
 public sealed record FolderPlan(
     string Path,
     IReadOnlyList<FileIdentity> Files,
@@ -34,7 +38,8 @@ public sealed record FolderPlan(
     bool IsSeasonFolder,
     bool IsShared,
     int? SingleSeason,
-    IReadOnlyList<FileIdentity> CoveredFiles);
+    IReadOnlyList<FileIdentity> CoveredFiles,
+    bool IsPerFolder = false);
 
 /// <summary>Where one show's sidecars go.</summary>
 /// <param name="ShowKey">The show's key.</param>
@@ -124,7 +129,7 @@ public static class LayoutPlanner
                     || foreignVideoPaths.Any(video => rules.IsStrictlyUnder(video, folder));
                 if (isShared)
                     warnings.Add($"{showKey}: '{folder}' is shared with other videos or is the managed-folder root; only per-video NFO files are written there.");
-                folders.Add(new FolderPlan(folder, folderFiles, IsShowRoot: !isShared, IsSeasonFolder: false, isShared, SingleSeasonOf(folderFiles), isShared ? [] : folderFiles));
+                folders.Add(new FolderPlan(folder, folderFiles, IsShowRoot: !isShared, IsSeasonFolder: false, isShared, SingleSeasonOf(folderFiles), isShared ? [] : folderFiles, IsPerFolder: true));
             }
         }
 

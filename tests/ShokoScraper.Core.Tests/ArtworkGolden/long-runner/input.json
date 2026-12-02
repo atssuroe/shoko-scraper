@@ -1,0 +1,240 @@
+{
+  "description": "One entry spans seasons 1, 2 and 21 in one folder: every season poster in the show root, no Plex alias (the folder spans seasons).",
+  "files": [
+    {
+      "videoPath": "/media/Anime/One Piece/One Piece - 0001.mkv",
+      "managedFolderRoot": "/media/Anime",
+      "kind": "Episode",
+      "show": {
+        "tmdbShowId": 37854,
+        "tvdbId": 81797,
+        "title": "One Piece",
+        "year": 1999
+      },
+      "anidbEntry": {
+        "animeId": 69,
+        "title": "One Piece"
+      },
+      "episodes": [
+        {
+          "season": 1,
+          "episode": 1,
+          "tmdbEpisodeId": 100001,
+          "anidbEpisodeId": 1001
+        }
+      ]
+    },
+    {
+      "videoPath": "/media/Anime/One Piece/One Piece - 0062.mkv",
+      "managedFolderRoot": "/media/Anime",
+      "kind": "Episode",
+      "show": {
+        "tmdbShowId": 37854,
+        "tvdbId": 81797,
+        "title": "One Piece",
+        "year": 1999
+      },
+      "anidbEntry": {
+        "animeId": 69,
+        "title": "One Piece"
+      },
+      "episodes": [
+        {
+          "season": 2,
+          "episode": 1,
+          "tmdbEpisodeId": 100062,
+          "anidbEpisodeId": 1062
+        }
+      ]
+    },
+    {
+      "videoPath": "/media/Anime/One Piece/One Piece - 1000.mkv",
+      "managedFolderRoot": "/media/Anime",
+      "kind": "Episode",
+      "show": {
+        "tmdbShowId": 37854,
+        "tvdbId": 81797,
+        "title": "One Piece",
+        "year": 1999
+      },
+      "anidbEntry": {
+        "animeId": 69,
+        "title": "One Piece"
+      },
+      "episodes": [
+        {
+          "season": 21,
+          "episode": 892,
+          "tmdbEpisodeId": 101000,
+          "anidbEpisodeId": 2000
+        }
+      ]
+    }
+  ],
+  "artwork": {
+    "tmdb:37854": {
+      "slots": {
+        "ShowPoster": [
+          {
+            "imageId": "tmdb37854-poster-en",
+            "kind": "Poster",
+            "source": "Tmdb",
+            "format": "Jpeg",
+            "size": 100000,
+            "language": "en",
+            "rating": 5.5,
+            "votes": 8,
+            "width": 1000,
+            "height": 1500,
+            "isDefault": true
+          },
+          {
+            "imageId": "tmdb37854-poster-ja",
+            "kind": "Poster",
+            "source": "Tmdb",
+            "format": "Jpeg",
+            "size": 100000,
+            "language": "ja",
+            "rating": 6.5,
+            "votes": 20,
+            "width": 1000,
+            "height": 1500
+          },
+          {
+            "imageId": "tmdb37854-anidb-poster",
+            "kind": "Poster",
+            "source": "Anidb",
+            "format": "Jpeg",
+            "size": 100000,
+            "width": 600,
+            "height": 850
+          }
+        ],
+        "ShowBackdrop": [
+          {
+            "imageId": "tmdb37854-backdrop-en",
+            "kind": "Backdrop",
+            "source": "Tmdb",
+            "format": "Jpeg",
+            "size": 100000,
+            "language": "en",
+            "rating": 7.0,
+            "votes": 5,
+            "width": 1920,
+            "height": 1080
+          },
+          {
+            "imageId": "tmdb37854-backdrop-textless",
+            "kind": "Backdrop",
+            "source": "Tmdb",
+            "format": "Jpeg",
+            "size": 100000,
+            "rating": 5.0,
+            "votes": 2,
+            "width": 1920,
+            "height": 1080
+          }
+        ],
+        "ShowLogo": [
+          {
+            "imageId": "tmdb37854-logo-en",
+            "kind": "Logo",
+            "source": "Tmdb",
+            "format": "Png",
+            "size": 100000,
+            "language": "en",
+            "width": 800,
+            "height": 310
+          }
+        ],
+        "ShowBanner": [
+          {
+            "imageId": "tmdb37854-fanart-banner",
+            "kind": "Banner",
+            "source": "Fanart",
+            "format": "Jpeg",
+            "size": 100000,
+            "votes": 7,
+            "width": 1000,
+            "height": 185
+          }
+        ]
+      },
+      "seasonPosters": {
+        "1": [
+          {
+            "imageId": "tmdb37854-s1-poster",
+            "kind": "Poster",
+            "source": "Tmdb",
+            "format": "Jpeg",
+            "size": 100000,
+            "language": "en",
+            "width": 1000,
+            "height": 1500
+          }
+        ],
+        "2": [
+          {
+            "imageId": "tmdb37854-s2-poster",
+            "kind": "Poster",
+            "source": "Tmdb",
+            "format": "Jpeg",
+            "size": 100000,
+            "language": "en",
+            "width": 1000,
+            "height": 1500
+          }
+        ],
+        "21": [
+          {
+            "imageId": "tmdb37854-s21-poster",
+            "kind": "Poster",
+            "source": "Tmdb",
+            "format": "Jpeg",
+            "size": 100000,
+            "language": "en",
+            "width": 1000,
+            "height": 1500
+          }
+        ]
+      },
+      "episodeThumbs": {
+        "1001": [
+          {
+            "imageId": "tmdb37854-still-1001",
+            "kind": "Backdrop",
+            "source": "Tmdb",
+            "format": "Jpeg",
+            "size": 100000,
+            "width": 1280,
+            "height": 720
+          }
+        ],
+        "1062": [
+          {
+            "imageId": "tmdb37854-still-1062",
+            "kind": "Backdrop",
+            "source": "Tmdb",
+            "format": "Jpeg",
+            "size": 100000,
+            "width": 1280,
+            "height": 720
+          }
+        ],
+        "2000": [
+          {
+            "imageId": "tmdb37854-still-2000",
+            "kind": "Backdrop",
+            "source": "Tmdb",
+            "format": "Jpeg",
+            "size": 100000,
+            "width": 1280,
+            "height": 720
+          }
+        ]
+      },
+      "originalLanguage": "ja"
+    }
+  },
+  "options": {}
+}

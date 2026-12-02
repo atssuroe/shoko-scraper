@@ -1,0 +1,67 @@
+{
+  "description": "A film alone in its folder: poster, fanart and clearlogo.png.",
+  "files": [
+    {
+      "videoPath": "/media/Anime/Suzume (2022)/Suzume.mkv",
+      "managedFolderRoot": "/media/Anime",
+      "kind": "Movie",
+      "show": {
+        "title": "Suzume",
+        "year": 2022,
+        "imdbId": "tt16428256"
+      },
+      "anidbEntry": {
+        "animeId": 16780,
+        "title": "Suzume no Tojimari"
+      },
+      "episodes": [],
+      "tmdbMovieId": 916224
+    }
+  ],
+  "artwork": {
+    "tmdb-movie:916224": {
+      "slots": {
+        "MoviePoster": [
+          {
+            "imageId": "tmdb-movie916224-poster-en",
+            "kind": "Poster",
+            "source": "Tmdb",
+            "format": "Jpeg",
+            "size": 100000,
+            "language": "en",
+            "rating": 6.0,
+            "votes": 10,
+            "width": 1000,
+            "height": 1500,
+            "isDefault": true
+          }
+        ],
+        "MovieBackdrop": [
+          {
+            "imageId": "tmdb-movie916224-backdrop",
+            "kind": "Backdrop",
+            "source": "Tmdb",
+            "format": "Jpeg",
+            "size": 100000,
+            "width": 1920,
+            "height": 1080
+          }
+        ],
+        "MovieLogo": [
+          {
+            "imageId": "tmdb-movie916224-logo",
+            "kind": "Logo",
+            "source": "Tmdb",
+            "format": "Png",
+            "size": 100000,
+            "language": "en"
+          }
+        ]
+      },
+      "seasonPosters": {},
+      "episodeThumbs": {},
+      "originalLanguage": "ja"
+    }
+  },
+  "options": {}
+}

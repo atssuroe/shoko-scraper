@@ -1,0 +1,19 @@
+## tmdb:209867
+/media/Anime/Frieren - Beyond Journey's End/Sousou no Frieren (2026)/[Group] Frieren S2 - 01-thumb.jpg <- tmdb209867-still-310001
+/media/Anime/Frieren - Beyond Journey's End/Sousou no Frieren (2026)/[Group] Frieren S2 - 01.jpg <- tmdb209867-still-310001 (link to /media/Anime/Frieren - Beyond Journey's End/Sousou no Frieren (2026)/[Group] Frieren S2 - 01-thumb.jpg)
+/media/Anime/Frieren - Beyond Journey's End/Sousou no Frieren (2026)/[Group] Frieren S2 - 02-thumb.jpg <- tmdb209867-still-310002
+/media/Anime/Frieren - Beyond Journey's End/Sousou no Frieren (2026)/[Group] Frieren S2 - 02.jpg <- tmdb209867-still-310002 (link to /media/Anime/Frieren - Beyond Journey's End/Sousou no Frieren (2026)/[Group] Frieren S2 - 02-thumb.jpg)
+/media/Anime/Frieren - Beyond Journey's End/Sousou no Frieren/Season01.jpg <- tmdb209867-s1-poster
+/media/Anime/Frieren - Beyond Journey's End/poster.png <- png-poster
+/media/Anime/Frieren - Beyond Journey's End/season01-poster.jpg <- tmdb209867-s1-poster
+- show / ShowPoster: Chosen png-poster | ranked (TMDB); 1 skipped for format (only JPEG and PNG)
+- show / ShowBackdrop: NotLocal (fetch backdrop-not-downloaded) | not downloaded in Shoko yet (ranked (TMDB))
+- show / ShowLogo: Empty | no image in a writable format; 2 skipped for format (a logo must be PNG)
+- show / ShowBanner: Empty | only images disabled in Shoko
+- season 1 / SeasonPoster: Chosen tmdb209867-s1-poster | ranked (TMDB)
+- season 2 / SeasonPoster: Empty | no image of this type
+- season 1 (Plex) / SeasonPoster: Chosen tmdb209867-s1-poster | ranked (TMDB)
+- /media/Anime/Frieren - Beyond Journey's End/Sousou no Frieren/[Group] Frieren - 01.mkv / EpisodeThumb: NotLocal (fetch still-not-downloaded) | not downloaded in Shoko yet (ranked (TMDB))
+- season 2 (Plex) / SeasonPoster: Empty | no image of this type
+- /media/Anime/Frieren - Beyond Journey's End/Sousou no Frieren (2026)/[Group] Frieren S2 - 01.mkv / EpisodeThumb: Chosen tmdb209867-still-310001 | ranked (TMDB)
+- /media/Anime/Frieren - Beyond Journey's End/Sousou no Frieren (2026)/[Group] Frieren S2 - 02.mkv / EpisodeThumb: Chosen tmdb209867-still-310002 | ranked (TMDB)

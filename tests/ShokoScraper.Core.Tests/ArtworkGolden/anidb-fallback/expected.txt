@@ -1,0 +1,10 @@
+## anidb:4242
+/media/Anime/Obscure OVA/poster.jpg <- anidb-4242-poster
+- show / ShowPoster: Chosen anidb-4242-poster | ranked (AniDB)
+- show / ShowBackdrop: Empty | no image of this type
+- show / ShowLogo: Empty | no image of this type
+- show / ShowBanner: Empty | no image of this type
+- specials / SeasonPoster: Empty | no image of this type
+- season 1 / SeasonPoster: Empty | no image of this type
+- /media/Anime/Obscure OVA/Obscure OVA - 01.mkv / EpisodeThumb: Empty | no image of this type
+- /media/Anime/Obscure OVA/Obscure OVA - S1.mkv / EpisodeThumb: Empty | no image of this type

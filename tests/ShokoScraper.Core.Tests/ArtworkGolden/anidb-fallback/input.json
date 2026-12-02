@@ -1,0 +1,70 @@
+{
+  "description": "No TMDB link: the AniDB picture is the poster; every other slot is empty (AniDB has no backdrops, logos or stills).",
+  "files": [
+    {
+      "videoPath": "/media/Anime/Obscure OVA/Obscure OVA - 01.mkv",
+      "managedFolderRoot": "/media/Anime",
+      "kind": "Episode",
+      "show": {
+        "title": "Obscure OVA",
+        "year": 1994
+      },
+      "anidbEntry": {
+        "animeId": 4242,
+        "title": "Obscure OVA"
+      },
+      "episodes": [
+        {
+          "season": 1,
+          "episode": 1,
+          "tmdbEpisodeId": null,
+          "anidbEpisodeId": 42001,
+          "title": "First"
+        }
+      ],
+      "source": "AnidbFallback"
+    },
+    {
+      "videoPath": "/media/Anime/Obscure OVA/Obscure OVA - S1.mkv",
+      "managedFolderRoot": "/media/Anime",
+      "kind": "Episode",
+      "show": {
+        "title": "Obscure OVA",
+        "year": 1994
+      },
+      "anidbEntry": {
+        "animeId": 4242,
+        "title": "Obscure OVA"
+      },
+      "episodes": [
+        {
+          "season": 0,
+          "episode": 1,
+          "tmdbEpisodeId": null,
+          "anidbEpisodeId": 42101
+        }
+      ],
+      "source": "AnidbFallback"
+    }
+  ],
+  "artwork": {
+    "anidb:4242": {
+      "slots": {
+        "ShowPoster": [
+          {
+            "imageId": "anidb-4242-poster",
+            "kind": "Poster",
+            "source": "Anidb",
+            "format": "Jpeg",
+            "size": 100000,
+            "width": 600,
+            "height": 850
+          }
+        ]
+      },
+      "seasonPosters": {},
+      "episodeThumbs": {}
+    }
+  },
+  "options": {}
+}

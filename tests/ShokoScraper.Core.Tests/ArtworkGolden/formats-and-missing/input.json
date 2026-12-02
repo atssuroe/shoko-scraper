@@ -1,0 +1,192 @@
+{
+  "description": "A WebP poster marked preferred is skipped for PNG (poster.png); an SVG or JPEG logo cannot be clearlogo.png; a backdrop and a still not downloaded yet are NotLocal with an image to fetch; a disabled banner and a season with no poster leave empty slots.",
+  "files": [
+    {
+      "videoPath": "/media/Anime/Frieren - Beyond Journey's End/Sousou no Frieren/[Group] Frieren - 01.mkv",
+      "managedFolderRoot": "/media/Anime",
+      "kind": "Episode",
+      "show": {
+        "tmdbShowId": 209867,
+        "tvdbId": 424536,
+        "imdbId": "tt22248376",
+        "title": "Frieren: Beyond Journey's End",
+        "year": 2023
+      },
+      "anidbEntry": {
+        "animeId": 17617,
+        "title": "Sousou no Frieren"
+      },
+      "episodes": [
+        {
+          "season": 1,
+          "episode": 1,
+          "tmdbEpisodeId": 4800001,
+          "anidbEpisodeId": 275001,
+          "title": "The Journey's End"
+        }
+      ]
+    },
+    {
+      "videoPath": "/media/Anime/Frieren - Beyond Journey's End/Sousou no Frieren (2026)/[Group] Frieren S2 - 01.mkv",
+      "managedFolderRoot": "/media/Anime",
+      "kind": "Episode",
+      "show": {
+        "tmdbShowId": 209867,
+        "tvdbId": 424536,
+        "imdbId": "tt22248376",
+        "title": "Frieren: Beyond Journey's End",
+        "year": 2023
+      },
+      "anidbEntry": {
+        "animeId": 18897,
+        "title": "Sousou no Frieren (2026)"
+      },
+      "episodes": [
+        {
+          "season": 2,
+          "episode": 1,
+          "tmdbEpisodeId": 4900001,
+          "anidbEpisodeId": 310001
+        }
+      ]
+    },
+    {
+      "videoPath": "/media/Anime/Frieren - Beyond Journey's End/Sousou no Frieren (2026)/[Group] Frieren S2 - 02.mkv",
+      "managedFolderRoot": "/media/Anime",
+      "kind": "Episode",
+      "show": {
+        "tmdbShowId": 209867,
+        "tvdbId": 424536,
+        "imdbId": "tt22248376",
+        "title": "Frieren: Beyond Journey's End",
+        "year": 2023
+      },
+      "anidbEntry": {
+        "animeId": 18897,
+        "title": "Sousou no Frieren (2026)"
+      },
+      "episodes": [
+        {
+          "season": 2,
+          "episode": 2,
+          "tmdbEpisodeId": 4900002,
+          "anidbEpisodeId": 310002
+        }
+      ]
+    }
+  ],
+  "artwork": {
+    "tmdb:209867": {
+      "slots": {
+        "ShowPoster": [
+          {
+            "imageId": "webp-preferred",
+            "kind": "Poster",
+            "source": "Tmdb",
+            "format": "Other",
+            "size": 100000,
+            "language": "en",
+            "isPreferred": true
+          },
+          {
+            "imageId": "png-poster",
+            "kind": "Poster",
+            "source": "Tmdb",
+            "format": "Png",
+            "size": 100000,
+            "language": "en",
+            "rating": 4.0
+          }
+        ],
+        "ShowBackdrop": [
+          {
+            "imageId": "backdrop-not-downloaded",
+            "kind": "Backdrop",
+            "source": "Tmdb",
+            "format": "Jpeg",
+            "size": 100000,
+            "isLocal": false
+          }
+        ],
+        "ShowLogo": [
+          {
+            "imageId": "svg-logo",
+            "kind": "Logo",
+            "source": "Tmdb",
+            "format": "Other",
+            "size": 100000,
+            "language": "en"
+          },
+          {
+            "imageId": "jpeg-logo",
+            "kind": "Logo",
+            "source": "Tmdb",
+            "format": "Jpeg",
+            "size": 100000,
+            "language": "en"
+          }
+        ],
+        "ShowBanner": [
+          {
+            "imageId": "disabled-banner",
+            "kind": "Banner",
+            "source": "Fanart",
+            "format": "Jpeg",
+            "size": 100000,
+            "isEnabled": false
+          }
+        ]
+      },
+      "seasonPosters": {
+        "1": [
+          {
+            "imageId": "tmdb209867-s1-poster",
+            "kind": "Poster",
+            "source": "Tmdb",
+            "format": "Jpeg",
+            "size": 100000,
+            "language": "en",
+            "width": 1000,
+            "height": 1500
+          }
+        ]
+      },
+      "episodeThumbs": {
+        "275001": [
+          {
+            "imageId": "still-not-downloaded",
+            "kind": "Backdrop",
+            "source": "Tmdb",
+            "format": "Jpeg",
+            "size": 100000,
+            "isLocal": false
+          }
+        ],
+        "310001": [
+          {
+            "imageId": "tmdb209867-still-310001",
+            "kind": "Backdrop",
+            "source": "Tmdb",
+            "format": "Jpeg",
+            "size": 100000,
+            "width": 1280,
+            "height": 720
+          }
+        ],
+        "310002": [
+          {
+            "imageId": "tmdb209867-still-310002",
+            "kind": "Backdrop",
+            "source": "Tmdb",
+            "format": "Jpeg",
+            "size": 100000,
+            "width": 1280,
+            "height": 720
+          }
+        ]
+      },
+      "originalLanguage": "ja"
+    }
+  },
+  "options": {}
+}

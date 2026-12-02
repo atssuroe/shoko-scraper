@@ -1,0 +1,10 @@
+## tmdb:120089
+/media/Anime/Downloads/[Group] Spy x Family - 01-thumb.jpg <- tmdb120089-still-260001
+/media/Anime/Downloads/[Group] Spy x Family - 01.jpg <- tmdb120089-still-260001 (link to /media/Anime/Downloads/[Group] Spy x Family - 01-thumb.jpg)
+- /media/Anime/Downloads/[Group] Spy x Family - 01.mkv / EpisodeThumb: Chosen tmdb120089-still-260001 | ranked (TMDB)
+! tmdb:120089: Layout B, so no show or season art; episode stills only.
+## tmdb:209867
+/media/Anime/Downloads/[Group] Frieren - 01-thumb.jpg <- tmdb209867-still-275001
+/media/Anime/Downloads/[Group] Frieren - 01.jpg <- tmdb209867-still-275001 (link to /media/Anime/Downloads/[Group] Frieren - 01-thumb.jpg)
+- /media/Anime/Downloads/[Group] Frieren - 01.mkv / EpisodeThumb: Chosen tmdb209867-still-275001 | ranked (TMDB)
+! tmdb:209867: Layout B, so no show or season art; episode stills only.

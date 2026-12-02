@@ -1,0 +1,126 @@
+{
+  "description": "Two films in one folder: no film art, a warning per film.",
+  "files": [
+    {
+      "videoPath": "/media/Anime/Movies/Suzume.mkv",
+      "managedFolderRoot": "/media/Anime",
+      "kind": "Movie",
+      "show": {
+        "title": "Suzume",
+        "year": 2022,
+        "imdbId": "tt16428256"
+      },
+      "anidbEntry": {
+        "animeId": 16780,
+        "title": "Suzume no Tojimari"
+      },
+      "episodes": [],
+      "tmdbMovieId": 916224
+    },
+    {
+      "videoPath": "/media/Anime/Movies/Your Name.mkv",
+      "managedFolderRoot": "/media/Anime",
+      "kind": "Movie",
+      "show": {
+        "title": "Your Name.",
+        "year": 2016,
+        "imdbId": "tt5311514"
+      },
+      "anidbEntry": {
+        "animeId": 11829,
+        "title": "Kimi no Na wa."
+      },
+      "episodes": [],
+      "tmdbMovieId": 372058
+    }
+  ],
+  "artwork": {
+    "tmdb-movie:372058": {
+      "slots": {
+        "MoviePoster": [
+          {
+            "imageId": "tmdb-movie372058-poster-en",
+            "kind": "Poster",
+            "source": "Tmdb",
+            "format": "Jpeg",
+            "size": 100000,
+            "language": "en",
+            "rating": 6.0,
+            "votes": 10,
+            "width": 1000,
+            "height": 1500,
+            "isDefault": true
+          }
+        ],
+        "MovieBackdrop": [
+          {
+            "imageId": "tmdb-movie372058-backdrop",
+            "kind": "Backdrop",
+            "source": "Tmdb",
+            "format": "Jpeg",
+            "size": 100000,
+            "width": 1920,
+            "height": 1080
+          }
+        ],
+        "MovieLogo": [
+          {
+            "imageId": "tmdb-movie372058-logo",
+            "kind": "Logo",
+            "source": "Tmdb",
+            "format": "Png",
+            "size": 100000,
+            "language": "en"
+          }
+        ]
+      },
+      "seasonPosters": {},
+      "episodeThumbs": {},
+      "originalLanguage": "ja"
+    },
+    "tmdb-movie:916224": {
+      "slots": {
+        "MoviePoster": [
+          {
+            "imageId": "tmdb-movie916224-poster-en",
+            "kind": "Poster",
+            "source": "Tmdb",
+            "format": "Jpeg",
+            "size": 100000,
+            "language": "en",
+            "rating": 6.0,
+            "votes": 10,
+            "width": 1000,
+            "height": 1500,
+            "isDefault": true
+          }
+        ],
+        "MovieBackdrop": [
+          {
+            "imageId": "tmdb-movie916224-backdrop",
+            "kind": "Backdrop",
+            "source": "Tmdb",
+            "format": "Jpeg",
+            "size": 100000,
+            "width": 1920,
+            "height": 1080
+          }
+        ],
+        "MovieLogo": [
+          {
+            "imageId": "tmdb-movie916224-logo",
+            "kind": "Logo",
+            "source": "Tmdb",
+            "format": "Png",
+            "size": 100000,
+            "language": "en"
+          }
+        ]
+      },
+      "seasonPosters": {},
+      "episodeThumbs": {},
+      "originalLanguage": "ja"
+    }
+  },
+  "options": {}
+}

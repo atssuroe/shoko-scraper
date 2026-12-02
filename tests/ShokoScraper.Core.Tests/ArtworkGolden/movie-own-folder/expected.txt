@@ -1,0 +1,7 @@
+## tmdb-movie:916224
+/media/Anime/Suzume (2022)/clearlogo.png <- tmdb-movie916224-logo
+/media/Anime/Suzume (2022)/fanart.jpg <- tmdb-movie916224-backdrop
+/media/Anime/Suzume (2022)/poster.jpg <- tmdb-movie916224-poster-en
+- movie / MoviePoster: Chosen tmdb-movie916224-poster-en | Shoko's default (TMDB)
+- movie / MovieBackdrop: Chosen tmdb-movie916224-backdrop | ranked (TMDB)
+- movie / MovieLogo: Chosen tmdb-movie916224-logo | ranked (TMDB)

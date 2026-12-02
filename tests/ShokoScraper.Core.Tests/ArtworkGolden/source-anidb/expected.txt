@@ -1,0 +1,24 @@
+## tmdb:209867
+/media/Anime/Frieren - Beyond Journey's End/Sousou no Frieren/Season01.jpg <- tmdb209867-s1-poster
+/media/Anime/Frieren - Beyond Journey's End/Sousou no Frieren/[Group] Frieren - 01-thumb.jpg <- tmdb209867-still-275001
+/media/Anime/Frieren - Beyond Journey's End/Sousou no Frieren/[Group] Frieren - 01.jpg <- tmdb209867-still-275001 (link to /media/Anime/Frieren - Beyond Journey's End/Sousou no Frieren/[Group] Frieren - 01-thumb.jpg)
+/media/Anime/Frieren - Beyond Journey's End/Sousou no Frieren/[Group] Frieren - 02-thumb.jpg <- tmdb209867-still-275002
+/media/Anime/Frieren - Beyond Journey's End/Sousou no Frieren/[Group] Frieren - 02.jpg <- tmdb209867-still-275002 (link to /media/Anime/Frieren - Beyond Journey's End/Sousou no Frieren/[Group] Frieren - 02-thumb.jpg)
+/media/Anime/Frieren - Beyond Journey's End/Sousou no Frieren/[Group] Frieren - S1-thumb.jpg <- tmdb209867-still-290001
+/media/Anime/Frieren - Beyond Journey's End/Sousou no Frieren/[Group] Frieren - S1.jpg <- tmdb209867-still-290001 (link to /media/Anime/Frieren - Beyond Journey's End/Sousou no Frieren/[Group] Frieren - S1-thumb.jpg)
+/media/Anime/Frieren - Beyond Journey's End/banner.jpg <- tmdb209867-fanart-banner
+/media/Anime/Frieren - Beyond Journey's End/clearlogo.png <- tmdb209867-logo-en
+/media/Anime/Frieren - Beyond Journey's End/fanart.jpg <- tmdb209867-backdrop-textless
+/media/Anime/Frieren - Beyond Journey's End/poster.jpg <- tmdb209867-anidb-poster
+/media/Anime/Frieren - Beyond Journey's End/season-specials-poster.jpg <- tmdb209867-s0-poster
+/media/Anime/Frieren - Beyond Journey's End/season01-poster.jpg <- tmdb209867-s1-poster
+- show / ShowPoster: Chosen tmdb209867-anidb-poster | ranked, AniDB
+- show / ShowBackdrop: Chosen tmdb209867-backdrop-textless | ranked, TMDB fallback
+- show / ShowLogo: Chosen tmdb209867-logo-en | ranked, TMDB fallback
+- show / ShowBanner: Chosen tmdb209867-fanart-banner | ranked, fanart.tv fallback
+- specials / SeasonPoster: Chosen tmdb209867-s0-poster | ranked, TMDB fallback
+- season 1 / SeasonPoster: Chosen tmdb209867-s1-poster | ranked, TMDB fallback
+- season 1 (Plex) / SeasonPoster: Chosen tmdb209867-s1-poster | ranked, TMDB fallback
+- /media/Anime/Frieren - Beyond Journey's End/Sousou no Frieren/[Group] Frieren - 01.mkv / EpisodeThumb: Chosen tmdb209867-still-275001 | ranked, TMDB fallback
+- /media/Anime/Frieren - Beyond Journey's End/Sousou no Frieren/[Group] Frieren - 02.mkv / EpisodeThumb: Chosen tmdb209867-still-275002 | ranked, TMDB fallback
+- /media/Anime/Frieren - Beyond Journey's End/Sousou no Frieren/[Group] Frieren - S1.mkv / EpisodeThumb: Chosen tmdb209867-still-290001 | ranked, TMDB fallback

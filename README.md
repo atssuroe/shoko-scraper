@@ -203,9 +203,9 @@ dotnet test ShokoScraper.slnx
 
 | Path | What |
 |---|---|
-| `src/ShokoScraper.Core` | Model, layout planner, `.plexmatch` and NFO renderers, diff engine, debounce queue, ledger, fanart.tv client. No Shoko reference (a test enforces it) |
+| `src/ShokoScraper.Core` | Model, layout planner, `.plexmatch` and NFO renderers, artwork selector and planner, diff engine, debounce queue, ledger, fanart.tv client. No Shoko reference (a test enforces it) |
 | `src/ShokoScraper.Plugin` | Shoko-facing half: identity resolver, show collector, event bridge, worker, bulk actions, the plugin page and its API |
-| `tests/ShokoScraper.Core.Tests` | Golden tests (`Golden/<case>/input.json` → exact bytes in `expected/`) and unit tests |
+| `tests/ShokoScraper.Core.Tests` | Golden tests (`Golden/<case>/input.json` → exact bytes in `expected/`; `ArtworkGolden/<case>` → planned artwork in `expected.txt`) and unit tests |
 | `tests/ShokoScraper.Plugin.Tests` | Resolver, collector and end-to-end sync tests on fake Shoko data and an in-memory disk |
 | `spike/ApiSpike` | Compiles every Shoko API the plugin uses, so a breaking change in `Shoko.Abstractions` shows up there first |
 
@@ -226,4 +226,5 @@ UPDATE_GOLDEN=1 dotnet test tests/ShokoScraper.Core.Tests
 | M4 — Worker, writes, bulk actions | **done**, owner's acceptance run good (2026-12-02) |
 | M5 — Hardening and release (with the v1.1 dashboard folded in) | **built**: library dashboard, setup guide, release pipeline; acceptance tests T3, T4, T8, T10, T11 and the first release to go |
 | v2 A0 — Artwork API and naming spike ([artwork bible](docs/artwork-design-bible.md)) | API half **done** (notes section 7); naming check A-T0 on the servers to go |
-| v2 F0/F1 — fanart.tv image contributor | **built**; live check F-T1/F-T2 to go |
+| v2 F0/F1 — fanart.tv image contributor | **done** (F-T1 passed live) |
+| v2 A1 — Artwork core: image selector and planner | **done**: 21 planner golden cases, selector and v1-contract tests |

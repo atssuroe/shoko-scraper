@@ -1,0 +1,289 @@
+{
+  "description": "Two shows in one folder: stills only, each naming its own video.",
+  "files": [
+    {
+      "videoPath": "/media/Anime/Downloads/[Group] Frieren - 01.mkv",
+      "managedFolderRoot": "/media/Anime",
+      "kind": "Episode",
+      "show": {
+        "tmdbShowId": 209867,
+        "tvdbId": 424536,
+        "imdbId": "tt22248376",
+        "title": "Frieren: Beyond Journey's End",
+        "year": 2023
+      },
+      "anidbEntry": {
+        "animeId": 17617,
+        "title": "Sousou no Frieren"
+      },
+      "episodes": [
+        {
+          "season": 1,
+          "episode": 1,
+          "tmdbEpisodeId": 4800001,
+          "anidbEpisodeId": 275001
+        }
+      ]
+    },
+    {
+      "videoPath": "/media/Anime/Downloads/[Group] Spy x Family - 01.mkv",
+      "managedFolderRoot": "/media/Anime",
+      "kind": "Episode",
+      "show": {
+        "tmdbShowId": 120089,
+        "tvdbId": 405920,
+        "title": "SPY x FAMILY",
+        "year": 2022
+      },
+      "anidbEntry": {
+        "animeId": 16498,
+        "title": "Spy x Family"
+      },
+      "episodes": [
+        {
+          "season": 1,
+          "episode": 1,
+          "tmdbEpisodeId": 3500001,
+          "anidbEpisodeId": 260001
+        }
+      ]
+    }
+  ],
+  "artwork": {
+    "tmdb:120089": {
+      "slots": {
+        "ShowPoster": [
+          {
+            "imageId": "tmdb120089-poster-en",
+            "kind": "Poster",
+            "source": "Tmdb",
+            "format": "Jpeg",
+            "size": 100000,
+            "language": "en",
+            "rating": 5.5,
+            "votes": 8,
+            "width": 1000,
+            "height": 1500,
+            "isDefault": true
+          },
+          {
+            "imageId": "tmdb120089-poster-ja",
+            "kind": "Poster",
+            "source": "Tmdb",
+            "format": "Jpeg",
+            "size": 100000,
+            "language": "ja",
+            "rating": 6.5,
+            "votes": 20,
+            "width": 1000,
+            "height": 1500
+          },
+          {
+            "imageId": "tmdb120089-anidb-poster",
+            "kind": "Poster",
+            "source": "Anidb",
+            "format": "Jpeg",
+            "size": 100000,
+            "width": 600,
+            "height": 850
+          }
+        ],
+        "ShowBackdrop": [
+          {
+            "imageId": "tmdb120089-backdrop-en",
+            "kind": "Backdrop",
+            "source": "Tmdb",
+            "format": "Jpeg",
+            "size": 100000,
+            "language": "en",
+            "rating": 7.0,
+            "votes": 5,
+            "width": 1920,
+            "height": 1080
+          },
+          {
+            "imageId": "tmdb120089-backdrop-textless",
+            "kind": "Backdrop",
+            "source": "Tmdb",
+            "format": "Jpeg",
+            "size": 100000,
+            "rating": 5.0,
+            "votes": 2,
+            "width": 1920,
+            "height": 1080
+          }
+        ],
+        "ShowLogo": [
+          {
+            "imageId": "tmdb120089-logo-en",
+            "kind": "Logo",
+            "source": "Tmdb",
+            "format": "Png",
+            "size": 100000,
+            "language": "en",
+            "width": 800,
+            "height": 310
+          }
+        ],
+        "ShowBanner": [
+          {
+            "imageId": "tmdb120089-fanart-banner",
+            "kind": "Banner",
+            "source": "Fanart",
+            "format": "Jpeg",
+            "size": 100000,
+            "votes": 7,
+            "width": 1000,
+            "height": 185
+          }
+        ]
+      },
+      "seasonPosters": {
+        "1": [
+          {
+            "imageId": "tmdb120089-s1-poster",
+            "kind": "Poster",
+            "source": "Tmdb",
+            "format": "Jpeg",
+            "size": 100000,
+            "language": "en",
+            "width": 1000,
+            "height": 1500
+          }
+        ]
+      },
+      "episodeThumbs": {
+        "260001": [
+          {
+            "imageId": "tmdb120089-still-260001",
+            "kind": "Backdrop",
+            "source": "Tmdb",
+            "format": "Jpeg",
+            "size": 100000,
+            "width": 1280,
+            "height": 720
+          }
+        ]
+      },
+      "originalLanguage": "ja"
+    },
+    "tmdb:209867": {
+      "slots": {
+        "ShowPoster": [
+          {
+            "imageId": "tmdb209867-poster-en",
+            "kind": "Poster",
+            "source": "Tmdb",
+            "format": "Jpeg",
+            "size": 100000,
+            "language": "en",
+            "rating": 5.5,
+            "votes": 8,
+            "width": 1000,
+            "height": 1500,
+            "isDefault": true
+          },
+          {
+            "imageId": "tmdb209867-poster-ja",
+            "kind": "Poster",
+            "source": "Tmdb",
+            "format": "Jpeg",
+            "size": 100000,
+            "language": "ja",
+            "rating": 6.5,
+            "votes": 20,
+            "width": 1000,
+            "height": 1500
+          },
+          {
+            "imageId": "tmdb209867-anidb-poster",
+            "kind": "Poster",
+            "source": "Anidb",
+            "format": "Jpeg",
+            "size": 100000,
+            "width": 600,
+            "height": 850
+          }
+        ],
+        "ShowBackdrop": [
+          {
+            "imageId": "tmdb209867-backdrop-en",
+            "kind": "Backdrop",
+            "source": "Tmdb",
+            "format": "Jpeg",
+            "size": 100000,
+            "language": "en",
+            "rating": 7.0,
+            "votes": 5,
+            "width": 1920,
+            "height": 1080
+          },
+          {
+            "imageId": "tmdb209867-backdrop-textless",
+            "kind": "Backdrop",
+            "source": "Tmdb",
+            "format": "Jpeg",
+            "size": 100000,
+            "rating": 5.0,
+            "votes": 2,
+            "width": 1920,
+            "height": 1080
+          }
+        ],
+        "ShowLogo": [
+          {
+            "imageId": "tmdb209867-logo-en",
+            "kind": "Logo",
+            "source": "Tmdb",
+            "format": "Png",
+            "size": 100000,
+            "language": "en",
+            "width": 800,
+            "height": 310
+          }
+        ],
+        "ShowBanner": [
+          {
+            "imageId": "tmdb209867-fanart-banner",
+            "kind": "Banner",
+            "source": "Fanart",
+            "format": "Jpeg",
+            "size": 100000,
+            "votes": 7,
+            "width": 1000,
+            "height": 185
+          }
+        ]
+      },
+      "seasonPosters": {
+        "1": [
+          {
+            "imageId": "tmdb209867-s1-poster",
+            "kind": "Poster",
+            "source": "Tmdb",
+            "format": "Jpeg",
+            "size": 100000,
+            "language": "en",
+            "width": 1000,
+            "height": 1500
+          }
+        ]
+      },
+      "episodeThumbs": {
+        "275001": [
+          {
+            "imageId": "tmdb209867-still-275001",
+            "kind": "Backdrop",
+            "source": "Tmdb",
+            "format": "Jpeg",
+            "size": 100000,
+            "width": 1280,
+            "height": 720
+          }
+        ]
+      },
+      "originalLanguage": "ja"
+    }
+  },
+  "options": {}
+}

@@ -1,0 +1,24 @@
+## tmdb:37854
+/media/Anime/One Piece/One Piece - 0001-thumb.jpg <- tmdb37854-still-1001
+/media/Anime/One Piece/One Piece - 0001.jpg <- tmdb37854-still-1001 (link to /media/Anime/One Piece/One Piece - 0001-thumb.jpg)
+/media/Anime/One Piece/One Piece - 0062-thumb.jpg <- tmdb37854-still-1062
+/media/Anime/One Piece/One Piece - 0062.jpg <- tmdb37854-still-1062 (link to /media/Anime/One Piece/One Piece - 0062-thumb.jpg)
+/media/Anime/One Piece/One Piece - 1000-thumb.jpg <- tmdb37854-still-2000
+/media/Anime/One Piece/One Piece - 1000.jpg <- tmdb37854-still-2000 (link to /media/Anime/One Piece/One Piece - 1000-thumb.jpg)
+/media/Anime/One Piece/banner.jpg <- tmdb37854-fanart-banner
+/media/Anime/One Piece/clearlogo.png <- tmdb37854-logo-en
+/media/Anime/One Piece/fanart.jpg <- tmdb37854-backdrop-textless
+/media/Anime/One Piece/poster.jpg <- tmdb37854-poster-en
+/media/Anime/One Piece/season01-poster.jpg <- tmdb37854-s1-poster
+/media/Anime/One Piece/season02-poster.jpg <- tmdb37854-s2-poster
+/media/Anime/One Piece/season21-poster.jpg <- tmdb37854-s21-poster
+- show / ShowPoster: Chosen tmdb37854-poster-en | Shoko's default (TMDB)
+- show / ShowBackdrop: Chosen tmdb37854-backdrop-textless | ranked (TMDB)
+- show / ShowLogo: Chosen tmdb37854-logo-en | ranked (TMDB)
+- show / ShowBanner: Chosen tmdb37854-fanart-banner | ranked (fanart.tv)
+- season 1 / SeasonPoster: Chosen tmdb37854-s1-poster | ranked (TMDB)
+- season 2 / SeasonPoster: Chosen tmdb37854-s2-poster | ranked (TMDB)
+- season 21 / SeasonPoster: Chosen tmdb37854-s21-poster | ranked (TMDB)
+- /media/Anime/One Piece/One Piece - 0001.mkv / EpisodeThumb: Chosen tmdb37854-still-1001 | ranked (TMDB)
+- /media/Anime/One Piece/One Piece - 0062.mkv / EpisodeThumb: Chosen tmdb37854-still-1062 | ranked (TMDB)
+- /media/Anime/One Piece/One Piece - 1000.mkv / EpisodeThumb: Chosen tmdb37854-still-2000 | ranked (TMDB)
