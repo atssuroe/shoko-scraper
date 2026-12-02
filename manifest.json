@@ -20,6 +20,25 @@
   "is_meta": false,
   "releases": [
     {
+      "version": "1.1.1",
+      "tag": "v1.1.1",
+      "released_at": "2026-12-02T20:44:34.5918922Z",
+      "channel": "Stable",
+      "release_notes": "Test release\r\n\r\n**Full Changelog**: https://github.com/atssuroe/shoko-scraper/compare/v1.1.0...v1.1.1",
+      "is_meta": false,
+      "dependencies": [],
+      "archives": [
+        {
+          "runtime": "any",
+          "abstraction": "6.0.0",
+          "url": "https://github.com/atssuroe/shoko-scraper/releases/download/v1.1.1/ShokoScraper-v1.1.1-any.zip",
+          "checksum": "sha256:4957a24bd6303f6e5148d30519ab253373085c99a7751c3d6b1ecfd633b964ac",
+          "packed_size": 195444,
+          "unpacked_size": 537327
+        }
+      ]
+    },
+    {
       "version": "1.1.0",
       "tag": "v1.1.0",
       "released_at": "2026-12-02T20:27:31.3708009Z",
