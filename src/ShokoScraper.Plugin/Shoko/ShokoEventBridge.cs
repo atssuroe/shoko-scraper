@@ -219,9 +219,8 @@ public sealed class ShokoEventBridge(
         {
             logger.LogInformation("Shoko Scraper: settings saved ({Changed}).", string.Join(", ", e.ChangedPaths));
 
-            // A change to what is rendered, or where, re-renders everything; timing changes need nothing.
-            string[] timingOnly = ["DebounceSeconds", "MaxDelaySeconds", "RebuildOnStartup", "LinkGraceMinutes"];
-            var affectsOutput = e.ChangedPaths.Any(path => !timingOnly.Any(name => path.Equals(name, StringComparison.OrdinalIgnoreCase)));
+            // A change to what is rendered, or where, re-renders everything; timing and fanart.tv changes need nothing.
+            var affectsOutput = e.ChangedPaths.Any(path => !ShokoScraperConfig.NoOutputEffect.Any(name => path.Equals(name, StringComparison.OrdinalIgnoreCase)));
             if (affectsOutput && e.Configuration.Enabled)
             {
                 logger.LogInformation("Shoko Scraper: the change affects what is written; re-rendering every series.");

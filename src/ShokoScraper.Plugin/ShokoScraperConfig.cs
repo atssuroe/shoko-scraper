@@ -175,6 +175,49 @@ public class ShokoScraperConfig : IPluginConfiguration
     [Visibility(Advanced = true)]
     public bool RebuildOnStartup { get; set; }
 
+    /// <summary>Offer fanart.tv's images to Shoko (artwork bible section 15). Does nothing until a key is set.</summary>
+    [SectionName("fanart.tv")]
+    [Display(Name = "Use fanart.tv", Description = "Adds fanart.tv images to TMDB shows and movies in Shoko. Needs a personal API key from your fanart.tv account.")]
+    [DefaultValue(true)]
+    public bool FanartEnabled { get; set; } = true;
+
+    /// <summary>The user's personal fanart.tv key. A secret: masked whenever settings leave the server.</summary>
+    [SectionName("fanart.tv")]
+    [Display(Name = "Personal API key", Description = "fanart.tv → your account → Personal API Keys. Sent only to fanart.tv.")]
+    [PasswordPropertyText(true)]
+    public string FanartPersonalKey { get; set; } = "";
+
+    /// <summary>An optional fanart.tv project key, sent alongside the personal key.</summary>
+    [SectionName("fanart.tv")]
+    [Display(Name = "Project API key (optional)", Description = "Only if you have one. A personal key alone is enough.")]
+    [PasswordPropertyText(true)]
+    [Visibility(Advanced = true)]
+    public string FanartProjectKey { get; set; } = "";
+
+    /// <summary>Take fanart.tv banners.</summary>
+    [SectionName("fanart.tv")]
+    [Display(Name = "Banners")]
+    [DefaultValue(true)]
+    public bool FanartBanners { get; set; } = true;
+
+    /// <summary>Take fanart.tv logos.</summary>
+    [SectionName("fanart.tv")]
+    [Display(Name = "Logos")]
+    [DefaultValue(false)]
+    public bool FanartLogos { get; set; }
+
+    /// <summary>Take fanart.tv backgrounds.</summary>
+    [SectionName("fanart.tv")]
+    [Display(Name = "Backgrounds")]
+    [DefaultValue(false)]
+    public bool FanartBackdrops { get; set; }
+
+    /// <summary>Take fanart.tv posters.</summary>
+    [SectionName("fanart.tv")]
+    [Display(Name = "Posters")]
+    [DefaultValue(false)]
+    public bool FanartPosters { get; set; }
+
     /// <summary>Lists the managed folders for <see cref="IncludeManagedFolders"/>.</summary>
     [OptionsProvider(nameof(IncludeManagedFolders))]
     public IReadOnlyList<SelectOption<int>> ListManagedFolders(IVideoService videoService)
@@ -189,4 +232,25 @@ public class ShokoScraperConfig : IPluginConfiguration
         LockData = LockData,
         SeasonNamesFromAnidb = SeasonNamesFromAnidb,
     };
+
+    /// <summary>The fanart.tv keys.</summary>
+    public Core.Fanart.FanartKeys ToFanartKeys() => new(FanartPersonalKey, FanartProjectKey);
+
+    /// <summary>Whether fanart.tv images of this role are wanted.</summary>
+    public bool WantsFanart(Core.Fanart.FanartArt art) => art switch
+    {
+        Core.Fanart.FanartArt.Banner => FanartBanners,
+        Core.Fanart.FanartArt.Logo => FanartLogos,
+        Core.Fanart.FanartArt.Backdrop => FanartBackdrops,
+        Core.Fanart.FanartArt.Poster => FanartPosters,
+        _ => false,
+    };
+
+    /// <summary>Settings that change nothing the plugin writes, so saving them re-renders nothing.</summary>
+    internal static readonly string[] NoOutputEffect =
+    [
+        nameof(DebounceSeconds), nameof(MaxDelaySeconds), nameof(RebuildOnStartup), nameof(LinkGraceMinutes),
+        nameof(FanartEnabled), nameof(FanartPersonalKey), nameof(FanartProjectKey),
+        nameof(FanartBanners), nameof(FanartLogos), nameof(FanartBackdrops), nameof(FanartPosters),
+    ];
 }

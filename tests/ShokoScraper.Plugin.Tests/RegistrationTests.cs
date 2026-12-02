@@ -30,7 +30,7 @@ public class RegistrationTests
     {
         var services = new ServiceCollection();
         services.AddSingleton(typeof(ILogger<>), typeof(NullLogger<>));
-        foreach (var shoko in new[] { typeof(ISystemService), typeof(IVideoService), typeof(IVideoReleaseService), typeof(IMetadataService), typeof(IMetadataLinkingService), typeof(IMetadataOrderingService), typeof(IScheduledActionService), typeof(IConfigurationService), typeof(IApplicationPaths), typeof(IPluginManager) })
+        foreach (var shoko in new[] { typeof(ISystemService), typeof(IVideoService), typeof(IVideoReleaseService), typeof(IMetadataService), typeof(IMetadataLinkingService), typeof(IMetadataOrderingService), typeof(IScheduledActionService), typeof(IConfigurationService), typeof(IImageManager), typeof(IMetadataRefreshService), typeof(IApplicationPaths), typeof(IPluginManager) })
             services.AddSingleton(shoko, ((Mock)Activator.CreateInstance(typeof(Mock<>).MakeGenericType(shoko))!).Object);
         services.AddSingleton(typeof(ConfigurationProvider<>));
         services.AddSingleton(typeof(PluginPaths<>));
@@ -41,6 +41,7 @@ public class RegistrationTests
         services.AddTransient<AuditAllSidecarsAction>();
         services.AddTransient<PurgeAllSidecarsAction>();
         services.AddTransient<ShokoScraperApiController>();
+        services.AddTransient<ShokoScraper.Plugin.Fanart.FetchFanartImagesAction>();
 
         using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
 
@@ -48,6 +49,11 @@ public class RegistrationTests
         Assert.Contains(provider.GetServices<IHostedService>(), service => service is ShokoEventBridge);
         Assert.NotNull(provider.GetRequiredService<RebuildAllSidecarsAction>());
         Assert.NotNull(provider.GetRequiredService<PurgeAllSidecarsAction>());
+
+        // Shoko takes the registered singleton as the contributor (GetServiceOrCreateInstance), so there is one client.
+        var contributor = provider.GetRequiredService<ShokoScraper.Plugin.Fanart.FanartImageContributor>();
+        Assert.Same(contributor, ActivatorUtilities.GetServiceOrCreateInstance(provider, typeof(ShokoScraper.Plugin.Fanart.FanartImageContributor)));
+        Assert.NotNull(provider.GetRequiredService<ShokoScraper.Plugin.Fanart.FetchFanartImagesAction>());
 
         // AuditService and the API controller take PluginPaths<T>, which only a running server can build;
         // ValidateOnBuild above has already checked that everything they need is registered.

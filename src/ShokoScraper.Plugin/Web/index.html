@@ -28,10 +28,12 @@
   .hint { display: block; color: var(--muted); font-size: 12px; }
   fieldset { border: 0; padding: 0; margin: 0 0 12px; }
   legend { font-weight: 600; margin-bottom: 4px; padding: 0; }
-  input[type=text], input[type=number], input[type=search], select, textarea {
+  input[type=text], input[type=password], input[type=number], input[type=search], select, textarea {
     font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px;
   }
   input[type=number] { width: 90px; }
+  .secret { display: inline-flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .secret input { width: 220px; max-width: 100%; }
   select { min-width: 180px; }
   textarea { width: 100%; min-height: 64px; }
   input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--accent); }
@@ -89,6 +91,7 @@
       <button id="run-rebuild">Rebuild all</button>
       <button id="run-audit">Audit library</button>
       <button id="view-audit" hidden>View last library audit</button>
+      <button id="run-fanart" hidden title="Queues Shoko's image jobs for every TMDB show and movie, which adds fanart.tv images. Already downloaded images are kept.">Fetch fanart.tv images</button>
       <button id="run-purge" class="danger">Purge all</button>
       <span class="status" id="run-status"></span>
     </div>
@@ -254,7 +257,17 @@ const SETTINGS = [
   { group: "Timing", key: "debounceSeconds", type: "int", min: 0, max: 300, label: "Quiet period (seconds)" },
   { group: "Timing", key: "maxDelaySeconds", type: "int", min: 1, max: 3600, label: "Longest wait (seconds)" },
   { group: "Timing", key: "rebuildOnStartup", type: "bool", label: "Rebuild everything at startup" },
+  { group: "fanart.tv", key: "fanartEnabled", type: "bool", label: "Use fanart.tv", hint: "Adds fanart.tv images to TMDB shows and movies in Shoko, which downloads them. Nothing happens without a key." },
+  { group: "fanart.tv", key: "fanartPersonalKey", type: "secret", label: "Personal API key", hint: "From your fanart.tv account, Personal API Keys. Sent only to fanart.tv, never shown again here." },
+  { group: "fanart.tv", key: "fanartProjectKey", type: "secret", label: "Project API key (optional)", hint: "Only if you have one. A personal key alone is enough." },
+  { group: "fanart.tv", key: "fanartBanners", type: "bool", label: "Banners" },
+  { group: "fanart.tv", key: "fanartLogos", type: "bool", label: "Logos" },
+  { group: "fanart.tv", key: "fanartBackdrops", type: "bool", label: "Backgrounds" },
+  { group: "fanart.tv", key: "fanartPosters", type: "bool", label: "Posters" },
 ];
+
+// Shoko's placeholder for a stored secret. Sending it back keeps the stored value.
+const MASKED = "***SECRET-UNCHANGED***";
 
 let settings = null;
 let folders = [];
@@ -300,6 +313,21 @@ function renderSettings() {
       input.type = "text"; input.value = value || "";
       inputs[spec.key] = () => input.value.trim();
       element = labelWith(spec, input);
+    } else if (spec.type === "secret") {
+      // The server never sends a key back, only the placeholder. Typing replaces it; Remove clears it.
+      const isSet = typeof value === "string" && value.startsWith("***SECRET-UNCHANGED");
+      const box = document.createElement("span");
+      box.className = "secret";
+      const input = document.createElement("input");
+      input.type = "password"; input.autocomplete = "off"; input.spellcheck = false;
+      input.placeholder = isSet ? "Saved (type to replace)" : "Not set";
+      let cleared = false;
+      const remove = document.createElement("button");
+      remove.type = "button"; remove.textContent = "Remove"; remove.hidden = !isSet;
+      remove.addEventListener("click", () => { cleared = true; input.value = ""; input.placeholder = "Will be removed on save"; remove.hidden = true; });
+      box.append(input, remove);
+      inputs[spec.key] = () => input.value.trim() !== "" ? input.value.trim() : (cleared || !isSet ? "" : MASKED);
+      element = labelWith(spec, box);
     } else if (spec.type === "enum") {
       const select = document.createElement("select");
       for (const [optionValue, optionLabel] of spec.options) {
@@ -367,8 +395,9 @@ $("save").addEventListener("click", async event => {
   setStatus($("settings-status"), "Saving…");
   try {
     const result = await call("PUT", "/settings", updated);
-    settings = updated;
     setStatus($("settings-status"), result.changed ? "Saved." : "Nothing changed.", "ok");
+    await loadSettings();
+    loadStatus();
   } catch (error) {
     setStatus($("settings-status"), error.message, "error");
   } finally {
@@ -409,6 +438,7 @@ async function loadStatus() {
       stat(status.queued, "Shows waiting"),
       stat(status.bulkRunning ? "Running" : "Idle", "Rebuild / audit / purge"));
     $("view-audit").hidden = !status.lastLibraryAudit;
+    $("run-fanart").hidden = !(status.fanart && status.fanart.fanartEnabled && status.fanart.keySet);
     const library = status.library;
     $("library").hidden = !library;
     if (library) {
@@ -455,6 +485,7 @@ async function runBulk(action, confirmText) {
 
 $("run-rebuild").addEventListener("click", () => runBulk("rebuild"));
 $("run-audit").addEventListener("click", () => runBulk("audit"));
+$("run-fanart").addEventListener("click", () => runBulk("fanart"));
 $("run-purge").addEventListener("click", () => runBulk("purge",
   "Delete every .plexmatch and NFO file Shoko Scraper wrote? Plex and Jellyfin fall back to file names until they are written again."));
 $("view-audit").addEventListener("click", async () => {

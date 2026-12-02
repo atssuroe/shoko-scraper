@@ -12,6 +12,7 @@ using Shoko.Abstractions.Metadata.Services;
 using Shoko.Abstractions.Video.Services;
 using Shoko.Abstractions.ScheduledActions.Services;
 using ShokoScraper.Plugin.Actions;
+using ShokoScraper.Plugin.Fanart;
 using ShokoScraper.Plugin.Shoko;
 using ShokoScraper.Plugin.Sync;
 
@@ -45,7 +46,7 @@ public class ShokoScraperApiController(
     public IActionResult GetSettings()
         => JsonContent(new
         {
-            Settings = configurationProvider.Load(copy: true),
+            Settings = MaskSecrets(configurationProvider.Load(copy: true)),
             ManagedFolders = videoService.GetAllManagedFolders()
                 .OrderBy(folder => folder.Name, StringComparer.OrdinalIgnoreCase)
                 .Select(folder => new { folder.ID, folder.Name, folder.Path }),
@@ -68,6 +69,7 @@ public class ShokoScraperApiController(
         if (settings is null)
             return JsonContent(new { Errors = new { Body = new[] { "No settings were sent." } } }, 400);
 
+        RestoreSecrets(settings, configurationProvider.Load());
         var errors = configurationProvider.Validate(settings);
         if (errors.Count > 0)
             return JsonContent(new { Errors = errors }, 400);
@@ -112,6 +114,7 @@ public class ShokoScraperApiController(
             config.Enabled,
             config.DryRun,
             OwnedFiles = ledgerStore.Ledger.Count,
+            Fanart = new { config.FanartEnabled, KeySet = config.ToFanartKeys().HasAny },
             Queued = worker.QueueLength,
             BulkRunning = sync.IsBulkRunning,
             LastLibraryAudit = sync.LastLibraryAudit?.At,
@@ -156,6 +159,7 @@ public class ShokoScraperApiController(
             "rebuild" => scheduledActions.GetScheduledAction<RebuildAllSidecarsAction>(),
             "audit" => scheduledActions.GetScheduledAction<AuditAllSidecarsAction>(),
             "purge" => scheduledActions.GetScheduledAction<PurgeAllSidecarsAction>(),
+            "fanart" => scheduledActions.GetScheduledAction<FetchFanartImagesAction>(),
             _ => null,
         };
         if (info is null)
@@ -165,6 +169,32 @@ public class ShokoScraperApiController(
         return refusal is null
             ? JsonContent(new { Queued = true })
             : JsonContent(new { Errors = new { Action = new[] { refusal.Reason } } }, 409);
+    }
+
+    /// <summary>
+    ///   Replaces every set key with Shoko's masked placeholder, so a key never leaves the server. Shoko's own
+    ///   configuration API masks the same properties (they carry <c>[PasswordPropertyText]</c>).
+    /// </summary>
+    internal static ShokoScraperConfig MaskSecrets(ShokoScraperConfig settings)
+    {
+        if (!string.IsNullOrEmpty(settings.FanartPersonalKey))
+            settings.FanartPersonalKey = ConfigurationSecrets.Sentinel;
+        if (!string.IsNullOrEmpty(settings.FanartProjectKey))
+            settings.FanartProjectKey = ConfigurationSecrets.Sentinel;
+        return settings;
+    }
+
+    /// <summary>
+    ///   Puts the stored keys back where the page sent the placeholder (or nothing), so saving other settings keeps
+    ///   them. An empty string removes a key; anything else replaces it.
+    /// </summary>
+    internal static void RestoreSecrets(ShokoScraperConfig incoming, ShokoScraperConfig stored)
+    {
+        incoming.FanartPersonalKey = Restore(incoming.FanartPersonalKey, stored.FanartPersonalKey);
+        incoming.FanartProjectKey = Restore(incoming.FanartProjectKey, stored.FanartProjectKey);
+
+        static string Restore(string? sent, string storedValue)
+            => sent is null || ConfigurationSecrets.IsMasked(sent) ? storedValue : sent.Trim();
     }
 
     private ContentResult JsonContent(object value, int status = 200)

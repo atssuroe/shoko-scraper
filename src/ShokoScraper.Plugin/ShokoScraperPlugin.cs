@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Shoko.Abstractions.Plugin;
 using Shoko.Abstractions.Plugin.Models;
+using ShokoScraper.Plugin.Fanart;
 using ShokoScraper.Plugin.Shoko;
 using ShokoScraper.Plugin.Sync;
 
@@ -26,6 +27,12 @@ public partial class ShokoScraperPlugin : IPlugin<ShokoScraperConfig>, IPluginSe
     public static void RegisterServices(IServiceCollection serviceCollection, IApplicationPaths applicationPaths)
     {
         serviceCollection.TryAddSingleton(TimeProvider.System);
+
+        // fanart.tv: the source must be registered now, before Shoko closes registration (artwork bible section 15).
+        _ = FanartSource.Source;
+        serviceCollection.AddSingleton(provider => new ShokoScraper.Core.Fanart.FanartClient(
+            ShokoScraper.Core.Fanart.FanartClient.CreateHttpClient(), provider.GetRequiredService<TimeProvider>()));
+        serviceCollection.AddSingleton<FanartImageContributor>();
         serviceCollection.AddSingleton<IdentityResolver>();
         serviceCollection.AddSingleton<ShowCollector>();
         serviceCollection.AddSingleton<AuditService>();

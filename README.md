@@ -64,6 +64,21 @@ The plugin has its own page: *Settings → Plugins → Shoko Scraper* in the Web
 To check a single series, use **Dry-run audit** on the same page: it shows every file it would write, with the
 exact content, for that series and every AniDB entry on the same TMDB show.
 
+## fanart.tv banners (optional)
+
+TMDB has few banners, so the plugin can add fanart.tv's to Shoko. It tells Shoko which images fanart.tv has for each
+TMDB show and movie, and Shoko downloads them like its own: they appear in the series' *Images* tab, where you can
+set one as preferred.
+
+1. On [fanart.tv](https://fanart.tv/get-an-api-key/), sign in and copy your **personal API key**.
+2. Paste it under *fanart.tv* on the plugin page and save. The key is sent only to fanart.tv and is never shown again,
+   by the plugin page or by Shoko's own settings API.
+3. Click **Fetch fanart.tv images** once. New shows get theirs whenever Shoko refreshes their images.
+
+Banners only by default; logos, backgrounds and posters can be ticked too. fanart.tv shows a new image to personal
+keys after 2 days. The images go through Shoko's image settings for the *fanart.tv* source (banners are on by
+default). Writing them into the media folders comes with v2.
+
 ## Media server setup
 
 Point both servers at the real media folders, never at a VFS folder.
@@ -133,8 +148,10 @@ On the plugin page. The ones worth knowing:
 | Use the preferred TMDB ordering | on | Follow the show's TMDB episode group set in Shoko |
 | Only these managed folders / Never write into | all / none | Keep the plugin out of drop or staging folders |
 | File mode | inherit | e.g. `0664` when the media server runs as another user (Docker) |
+| fanart.tv: personal API key | not set | Turns on fanart.tv images in Shoko (see above) |
+| fanart.tv: banners / logos / backgrounds / posters | on / off / off / off | Which fanart.tv images Shoko gets |
 
-Saving a setting that changes what is written re-renders every series.
+Saving a setting that changes what is written re-renders every series (the fanart.tv settings do not).
 
 ## Troubleshooting
 
@@ -142,6 +159,9 @@ Saving a setting that changes what is written re-renders every series.
   per-event detail is at Debug.
 - **A conflict on `tvshow.nfo`** usually means Jellyfin's NFO saver or another tool wrote it. Delete the file (or
   turn the other writer off) and the next change to the show writes the plugin's own.
+- **No fanart.tv images:** look for `fanart.tv refused the API key` in the log (re-enter the key), check that the
+  show has a TMDB link (fanart.tv is asked by TMDB ID), and that Shoko's image settings for the *fanart.tv* source
+  download banners. A show fanart.tv does not know simply gets none.
 - **Remove everything the plugin wrote:** **Purge all** on the plugin page. Files you edited by hand (marker
   removed) are left in place.
 - **Known limits:** a folder holding two different shows gets per-episode NFO files but no `.plexmatch`; a video
@@ -166,7 +186,7 @@ dotnet test ShokoScraper.slnx
 
 | Path | What |
 |---|---|
-| `src/ShokoScraper.Core` | Model, layout planner, `.plexmatch` and NFO renderers, diff engine, debounce queue, ledger. No Shoko reference (a test enforces it) |
+| `src/ShokoScraper.Core` | Model, layout planner, `.plexmatch` and NFO renderers, diff engine, debounce queue, ledger, fanart.tv client. No Shoko reference (a test enforces it) |
 | `src/ShokoScraper.Plugin` | Shoko-facing half: identity resolver, show collector, event bridge, worker, bulk actions, the plugin page and its API |
 | `tests/ShokoScraper.Core.Tests` | Golden tests (`Golden/<case>/input.json` → exact bytes in `expected/`) and unit tests |
 | `tests/ShokoScraper.Plugin.Tests` | Resolver, collector and end-to-end sync tests on fake Shoko data and an in-memory disk |
@@ -189,3 +209,4 @@ UPDATE_GOLDEN=1 dotnet test tests/ShokoScraper.Core.Tests
 | M4 — Worker, writes, bulk actions | **done**, owner's acceptance run good (2026-12-02) |
 | M5 — Hardening and release (with the v1.1 dashboard folded in) | **built**: library dashboard, setup guide, release pipeline; acceptance tests T3, T4, T8, T10, T11 and the first release to go |
 | v2 A0 — Artwork API and naming spike ([artwork bible](docs/artwork-design-bible.md)) | API half **done** (notes section 7); naming check A-T0 on the servers to go |
+| v2 F0/F1 — fanart.tv image contributor | **built**; live check F-T1/F-T2 to go |
