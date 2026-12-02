@@ -54,6 +54,34 @@ public enum TitlePreference
     Japanese,
 }
 
+/// <summary>Where artwork comes from (artwork bible section 4).</summary>
+public enum ArtworkSourceChoice
+{
+    /// <summary>What Shoko shows: its preferred, then default image, from any source.</summary>
+    [Display(Name = "Shoko (what Shoko shows)")]
+    Shoko,
+
+    /// <summary>TMDB's images.</summary>
+    [Display(Name = "TMDB")]
+    Tmdb,
+
+    /// <summary>AniDB's images.</summary>
+    [Display(Name = "AniDB")]
+    Anidb,
+}
+
+/// <summary>Which Plex agent the Plex libraries use.</summary>
+public enum PlexAgentChoice
+{
+    /// <summary>Plex Series / Plex Movie (reads .plexmatch).</summary>
+    [Display(Name = "Plex Series / Plex Movie")]
+    Series,
+
+    /// <summary>Plex NFO agent: Plex-only image names are not written.</summary>
+    [Display(Name = "Plex NFO agent")]
+    Nfo,
+}
+
 /// <summary>
 ///   Every setting of the plugin (design bible section 9). Shoko generates the settings page from this class. The
 ///   defaults give a working setup for a Plex + Jellyfin user with no changes. Never put <c>[Required]</c> on a
@@ -218,6 +246,123 @@ public class ShokoScraperConfig : IPluginConfiguration
     [DefaultValue(false)]
     public bool FanartPosters { get; set; }
 
+    /// <summary>Copy Shoko's images into the media folders (artwork bible). Off until turned on.</summary>
+    [SectionName("Artwork")]
+    [Display(Name = "Write artwork", Description = "Copy posters, backdrops, logos, banners, season posters and episode stills Shoko has downloaded next to the media.")]
+    [DefaultValue(false)]
+    public bool ArtworkEnabled { get; set; }
+
+    /// <summary>Where images come from.</summary>
+    [SectionName("Artwork")]
+    [Display(Name = "Art source")]
+    [DefaultValue(ArtworkSourceChoice.Shoko)]
+    public ArtworkSourceChoice ArtworkSource { get; set; } = ArtworkSourceChoice.Shoko;
+
+    /// <summary>Fill a slot the chosen source cannot fill from the other of TMDB and AniDB.</summary>
+    [SectionName("Artwork")]
+    [Display(Name = "Fall back to the other source", Description = "AniDB has only posters: with AniDB chosen, backdrops, logos and stills come from TMDB.")]
+    [DefaultValue(true)]
+    public bool ArtworkSourceFallback { get; set; } = true;
+
+    /// <summary>The image marked preferred in Shoko wins.</summary>
+    [SectionName("Artwork")]
+    [Display(Name = "Use the image set as preferred in Shoko")]
+    [DefaultValue(true)]
+    public bool RespectShokoPreferred { get; set; } = true;
+
+    /// <summary>Language order for images with text.</summary>
+    [SectionName("Artwork")]
+    [Display(Name = "Image languages", Description = "Codes in order of preference; 'original' is the show's own language, 'any' anything else.")]
+    public List<string> ImageLanguages { get; set; } = ["en", "original", "any"];
+
+    /// <summary>Prefer images without text for backdrops and stills.</summary>
+    [SectionName("Artwork")]
+    [Display(Name = "Prefer backdrops and stills without text")]
+    [DefaultValue(true)]
+    public bool TextlessBackdrops { get; set; } = true;
+
+    /// <summary>Write Plex's names.</summary>
+    [SectionName("Artwork")]
+    [Display(Name = "For Plex")]
+    [DefaultValue(true)]
+    public bool ArtworkForPlex { get; set; } = true;
+
+    /// <summary>Write Jellyfin's names.</summary>
+    [SectionName("Artwork")]
+    [Display(Name = "For Jellyfin")]
+    [DefaultValue(true)]
+    public bool ArtworkForJellyfin { get; set; } = true;
+
+    /// <summary>Write Kodi's names.</summary>
+    [SectionName("Artwork")]
+    [Display(Name = "For Kodi")]
+    [DefaultValue(true)]
+    public bool ArtworkForKodi { get; set; } = true;
+
+    /// <summary>The Plex agent the libraries use.</summary>
+    [SectionName("Artwork")]
+    [Display(Name = "Plex agent")]
+    [DefaultValue(PlexAgentChoice.Series)]
+    public PlexAgentChoice PlexAgent { get; set; } = PlexAgentChoice.Series;
+
+    /// <summary>Show and film posters.</summary>
+    [SectionName("Artwork")]
+    [Display(Name = "Posters")]
+    [DefaultValue(true)]
+    public bool ArtPosters { get; set; } = true;
+
+    /// <summary>Show and film backdrops (fanart).</summary>
+    [SectionName("Artwork")]
+    [Display(Name = "Backdrops")]
+    [DefaultValue(true)]
+    public bool ArtBackdrops { get; set; } = true;
+
+    /// <summary>Show and film logos.</summary>
+    [SectionName("Artwork")]
+    [Display(Name = "Logos")]
+    [DefaultValue(true)]
+    public bool ArtLogos { get; set; } = true;
+
+    /// <summary>Show banners.</summary>
+    [SectionName("Artwork")]
+    [Display(Name = "Banners")]
+    [DefaultValue(true)]
+    public bool ArtBanners { get; set; } = true;
+
+    /// <summary>Season posters.</summary>
+    [SectionName("Artwork")]
+    [Display(Name = "Season posters")]
+    [DefaultValue(true)]
+    public bool ArtSeasonPosters { get; set; } = true;
+
+    /// <summary>Episode stills.</summary>
+    [SectionName("Artwork")]
+    [Display(Name = "Episode stills")]
+    [DefaultValue(true)]
+    public bool ArtEpisodeThumbs { get; set; } = true;
+
+    /// <summary>Second still name as a hard link.</summary>
+    [SectionName("Artwork")]
+    [Display(Name = "Hard-link the second still name", Description = "Saves disk space; falls back to a copy where links do not work (SMB).")]
+    [DefaultValue(true)]
+    [Visibility(Advanced = true)]
+    public bool DedupeWithHardlinks { get; set; } = true;
+
+    /// <summary>Copy budget per pass.</summary>
+    [SectionName("Artwork")]
+    [Display(Name = "Most MB copied per pass", Description = "A first build of a large library is spread over several passes.")]
+    [Range(1, 100000)]
+    [DefaultValue(200)]
+    [Visibility(Advanced = true)]
+    public int ArtworkMaxMbPerPass { get; set; } = 200;
+
+    /// <summary>Ask Shoko to download a chosen image it has not downloaded.</summary>
+    [SectionName("Artwork")]
+    [Display(Name = "Ask Shoko to download missing images")]
+    [DefaultValue(true)]
+    [Visibility(Advanced = true)]
+    public bool RequestMissingImages { get; set; } = true;
+
     /// <summary>Lists the managed folders for <see cref="IncludeManagedFolders"/>.</summary>
     [OptionsProvider(nameof(IncludeManagedFolders))]
     public IReadOnlyList<SelectOption<int>> ListManagedFolders(IVideoService videoService)
@@ -232,6 +377,51 @@ public class ShokoScraperConfig : IPluginConfiguration
         LockData = LockData,
         SeasonNamesFromAnidb = SeasonNamesFromAnidb,
     };
+
+    /// <summary>The artwork settings the core library takes.</summary>
+    public Core.Artwork.ArtworkOptions ToArtworkOptions()
+    {
+        var slots = new HashSet<Core.Artwork.ArtSlot>();
+        if (ArtPosters)
+            slots.UnionWith([Core.Artwork.ArtSlot.ShowPoster, Core.Artwork.ArtSlot.MoviePoster]);
+        if (ArtBackdrops)
+            slots.UnionWith([Core.Artwork.ArtSlot.ShowBackdrop, Core.Artwork.ArtSlot.MovieBackdrop]);
+        if (ArtLogos)
+            slots.UnionWith([Core.Artwork.ArtSlot.ShowLogo, Core.Artwork.ArtSlot.MovieLogo]);
+        if (ArtBanners)
+            slots.Add(Core.Artwork.ArtSlot.ShowBanner);
+        if (ArtSeasonPosters)
+            slots.Add(Core.Artwork.ArtSlot.SeasonPoster);
+        if (ArtEpisodeThumbs)
+            slots.Add(Core.Artwork.ArtSlot.EpisodeThumb);
+
+        var targets = Core.Artwork.ArtworkTargets.None;
+        if (ArtworkForPlex)
+            targets |= Core.Artwork.ArtworkTargets.Plex;
+        if (ArtworkForJellyfin)
+            targets |= Core.Artwork.ArtworkTargets.Jellyfin;
+        if (ArtworkForKodi)
+            targets |= Core.Artwork.ArtworkTargets.Kodi;
+
+        return new Core.Artwork.ArtworkOptions
+        {
+            Enabled = ArtworkEnabled,
+            Targets = targets,
+            PlexAgent = PlexAgent == PlexAgentChoice.Nfo ? Core.Artwork.PlexAgent.Nfo : Core.Artwork.PlexAgent.Series,
+            Slots = slots,
+            Source = ArtworkSource switch
+            {
+                ArtworkSourceChoice.Tmdb => Core.Artwork.ArtworkSourceMode.Tmdb,
+                ArtworkSourceChoice.Anidb => Core.Artwork.ArtworkSourceMode.Anidb,
+                _ => Core.Artwork.ArtworkSourceMode.Shoko,
+            },
+            SourceFallback = ArtworkSourceFallback,
+            RespectPreferred = RespectShokoPreferred,
+            Languages = ImageLanguages is { Count: > 0 } languages ? [.. languages] : ["any"],
+            TextlessBackdrops = TextlessBackdrops,
+            DedupeWithHardlinks = DedupeWithHardlinks,
+        };
+    }
 
     /// <summary>The fanart.tv keys.</summary>
     public Core.Fanart.FanartKeys ToFanartKeys() => new(FanartPersonalKey, FanartProjectKey);
@@ -252,5 +442,11 @@ public class ShokoScraperConfig : IPluginConfiguration
         nameof(DebounceSeconds), nameof(MaxDelaySeconds), nameof(RebuildOnStartup), nameof(LinkGraceMinutes),
         nameof(FanartEnabled), nameof(FanartPersonalKey), nameof(FanartProjectKey),
         nameof(FanartBanners), nameof(FanartLogos), nameof(FanartBackdrops), nameof(FanartPosters),
+
+        // Artwork is preview-only until the worker writes it (milestone A4), which will re-queue every show itself.
+        nameof(ArtworkEnabled), nameof(ArtworkSource), nameof(ArtworkSourceFallback), nameof(RespectShokoPreferred), nameof(ImageLanguages),
+        nameof(TextlessBackdrops), nameof(ArtworkForPlex), nameof(ArtworkForJellyfin), nameof(ArtworkForKodi), nameof(PlexAgent),
+        nameof(ArtPosters), nameof(ArtBackdrops), nameof(ArtLogos), nameof(ArtBanners), nameof(ArtSeasonPosters), nameof(ArtEpisodeThumbs),
+        nameof(DedupeWithHardlinks), nameof(ArtworkMaxMbPerPass), nameof(RequestMissingImages),
     ];
 }

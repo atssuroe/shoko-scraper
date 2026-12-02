@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -9,6 +10,7 @@ using Shoko.Abstractions.Config;
 using Shoko.Abstractions.Metadata.Shoko;
 using Shoko.Abstractions.Plugin;
 using Shoko.Abstractions.Video.Services;
+using ShokoScraper.Core.Artwork;
 using ShokoScraper.Core.Model;
 using ShokoScraper.Core.Render;
 using ShokoScraper.Core.Sync;
@@ -35,6 +37,8 @@ public sealed class AuditService(
     PluginPaths<ShokoScraperPlugin> paths,
     TimeProvider clock,
     ShokoScraper.Plugin.Sync.LedgerStore ledgerStore,
+    ArtworkResolver artworkResolver,
+    IImageSource imageSource,
     ILogger<AuditService> logger)
 {
     /// <summary>Audits one series and saves the report under the plugin's cache folder.</summary>
@@ -91,6 +95,8 @@ public sealed class AuditService(
                 if (render.Files.TryGetValue(action.Path, out var bytes))
                     report.Append(Encoding.UTF8.GetString(bytes));
             }
+
+            AppendArtwork(report, set, config, fileSystem, safety);
         }
 
         var file = paths.GetCacheFile(Path.Combine("audit", $"{series.AnidbAnimeID}-{clock.GetLocalNow():yyyyMMdd-HHmmss}.txt"));
@@ -101,6 +107,73 @@ public sealed class AuditService(
             "Shoko Scraper: dry-run audit of {Title} (AniDB {AnidbID}) covers {Shows} show(s) and {Files} file(s); full report: {Report}",
             title, series.AnidbAnimeID, sets.Count, fileCount, file);
         return new AuditResult(title, series.AnidbAnimeID, text, file, sets.Count, fileCount);
+    }
+
+    // The artwork the show would get (milestone A3): every slot's choice and why, then what a pass would do on disk.
+    private void AppendArtwork(StringBuilder report, ShowSet set, ShokoScraperConfig config, IFileSystem fileSystem, SafetyRules safety)
+    {
+        var options = config.ToArtworkOptions() with { Enabled = true };
+        var targets = options.Targets == ArtworkTargets.None ? "none" : options.Targets.ToString();
+        report.Append(CultureInfo.InvariantCulture, $"\n==== Artwork for {set.ShowKey} (source: {options.Source}{(options.Source == ArtworkSourceMode.Shoko || options.SourceFallback ? "" : ", no fallback")}; for: {targets}; Plex agent: {options.PlexAgent})\n");
+        if (!config.ArtworkEnabled)
+            report.Append("Artwork is off in the settings: this is what turning it on would do.\n");
+
+        var artwork = artworkResolver.Resolve(set.Files, options, config.RespectPreferredOrdering);
+        var result = ArtworkPlanner.Plan(set.ShowKey, set.Files, set.ForeignVideoPaths, artwork, options, LibraryPaths.Rules);
+        if (result.IsDeferred)
+        {
+            report.Append("Deferred, as above.\n");
+            return;
+        }
+
+        report.Append('\n');
+        foreach (var slot in result.Slots)
+        {
+            var choice = slot.Choice;
+            var subject = slot.Subject.StartsWith('/') ? Path.GetFileName(slot.Subject) : slot.Subject;
+            report.Append(CultureInfo.InvariantCulture, $"{Label(slot.Slot)}, {subject}: ");
+            report.Append(choice.State switch
+            {
+                SlotState.Chosen => $"{Describe(choice.Image!)} - {choice.Reason}",
+                SlotState.NotLocal => $"waiting for Shoko to download {(choice.Missing is { } missing ? Describe(missing) : "it")} - {choice.Reason}",
+                _ => $"nothing - {choice.Reason}",
+            });
+            report.Append('\n');
+            foreach (var path in slot.Paths)
+                report.Append(CultureInfo.InvariantCulture, $"    {path}\n");
+        }
+
+        foreach (var warning in result.Warnings)
+            report.Append(CultureInfo.InvariantCulture, $"warning: {warning}\n");
+
+        // Reads lengths (and, only to prove a foreign file identical, bytes); applies nothing.
+        var budget = (long)config.ArtworkMaxMbPerPass * 1024 * 1024;
+        var plan = ImageDiff.Diff(result, ledgerStore.Ledger, fileSystem, safety, imageSource, budget);
+        report.Append(CultureInfo.InvariantCulture, $"\nArtwork plan: {plan.Count(ImageActionKind.Copy)} to copy ({plan.PlannedBytes / 1024.0 / 1024.0:0.0} MB), {plan.Count(ImageActionKind.Link)} hard link(s), {plan.Count(ImageActionKind.Unchanged) + plan.Count(ImageActionKind.Adopt)} already up to date, {plan.Count(ImageActionKind.Delete)} to delete, {plan.Count(ImageActionKind.Keep)} kept while Shoko downloads, {plan.Count(ImageActionKind.Deferred)} left for later passes, {plan.Count(ImageActionKind.Conflict)} conflict(s)\n");
+        foreach (var action in plan.Actions.Where(action => action.Kind is not ImageActionKind.Unchanged))
+            report.Append(CultureInfo.InvariantCulture, $"  {action.Kind}: {action.Path}{(action.LinkTo is null ? "" : " -> " + Path.GetFileName(action.LinkTo))}{(action.Reason is null ? "" : " (" + action.Reason + ")")}\n");
+    }
+
+    private static string Label(ArtSlot slot) => slot switch
+    {
+        ArtSlot.ShowPoster or ArtSlot.MoviePoster => "poster",
+        ArtSlot.ShowBackdrop or ArtSlot.MovieBackdrop => "backdrop",
+        ArtSlot.ShowLogo or ArtSlot.MovieLogo => "logo",
+        ArtSlot.ShowBanner => "banner",
+        ArtSlot.SeasonPoster => "season poster",
+        _ => "still",
+    };
+
+    private static string Describe(ImageInfo image)
+    {
+        var parts = new List<string> { image.Source switch { ArtSource.Tmdb => "TMDB", ArtSource.Anidb => "AniDB", ArtSource.Fanart => "fanart.tv", _ => "other" } };
+        if (image.Width is { } width && image.Height is { } height)
+            parts.Add($"{width}x{height}");
+        parts.Add(image.Language is { } language ? "text: " + language : "no text");
+        if (image.Size is { } size)
+            parts.Add($"{size / 1024.0:0} KB");
+        parts.Add("image " + image.ImageId);
+        return string.Join(", ", parts);
     }
 
     private static string Describe(FileIdentity identity)

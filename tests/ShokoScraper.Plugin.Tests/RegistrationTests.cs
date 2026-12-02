@@ -54,6 +54,8 @@ public class RegistrationTests
         var contributor = provider.GetRequiredService<ShokoScraper.Plugin.Fanart.FanartImageContributor>();
         Assert.Same(contributor, ActivatorUtilities.GetServiceOrCreateInstance(provider, typeof(ShokoScraper.Plugin.Fanart.FanartImageContributor)));
         Assert.NotNull(provider.GetRequiredService<ShokoScraper.Plugin.Fanart.FetchFanartImagesAction>());
+        Assert.NotNull(provider.GetRequiredService<ArtworkResolver>());
+        Assert.IsType<ShokoImageSource>(provider.GetRequiredService<ShokoScraper.Core.Sync.IImageSource>());
 
         // AuditService and the API controller take PluginPaths<T>, which only a running server can build;
         // ValidateOnBuild above has already checked that everything they need is registered.

@@ -35,6 +35,8 @@ public partial class ShokoScraperPlugin : IPlugin<ShokoScraperConfig>, IPluginSe
         serviceCollection.AddSingleton<FanartImageContributor>();
         serviceCollection.AddSingleton<IdentityResolver>();
         serviceCollection.AddSingleton<ShowCollector>();
+        serviceCollection.AddSingleton<ArtworkResolver>();
+        serviceCollection.AddSingleton<ShokoScraper.Core.Sync.IImageSource, ShokoImageSource>();
         serviceCollection.AddSingleton<AuditService>();
         serviceCollection.AddSingleton<ShokoScraper.Plugin.Web.ImageBrowser>();
 

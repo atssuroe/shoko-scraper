@@ -220,7 +220,7 @@ public sealed class ShokoEventBridge(
             logger.LogInformation("Shoko Scraper: settings saved ({Changed}).", string.Join(", ", e.ChangedPaths));
 
             // A change to what is rendered, or where, re-renders everything; timing and fanart.tv changes need nothing.
-            var affectsOutput = e.ChangedPaths.Any(path => !ShokoScraperConfig.NoOutputEffect.Any(name => path.Equals(name, StringComparison.OrdinalIgnoreCase)));
+            var affectsOutput = e.ChangedPaths.Any(path => !ShokoScraperConfig.NoOutputEffect.Any(name => IsSetting(path, name)));
             if (affectsOutput && e.Configuration.Enabled)
             {
                 logger.LogInformation("Shoko Scraper: the change affects what is written; re-rendering every series.");
@@ -229,6 +229,11 @@ public sealed class ShokoEventBridge(
 
             return DirtyKeys.None;
         }, log: false);
+
+    // A changed path names the setting, or an item or member of it: "ImageLanguages", "ImageLanguages[0]".
+    internal static bool IsSetting(string path, string name)
+        => path.StartsWith(name, StringComparison.OrdinalIgnoreCase)
+            && (path.Length == name.Length || path[name.Length] is '[' or '.');
 
     /// <summary>
     ///   Runs a handler: skips it when the plugin is off, logs what it would queue, and swallows any exception so a
