@@ -1,0 +1,18 @@
+{
+  "$schema": "https://raw.githubusercontent.com/ShokoAnime/ShokoServer/refs/heads/master/Shoko.BuildTools/manifest.schema.json",
+  "id": "6c617342-b380-453e-8d78-192777c55a74",
+  "type": "package",
+  "name": "Shoko Scraper",
+  "overview": "Writes .plexmatch and NFO sidecar files next to your anime, so Plex and Jellyfin match every file by TMDB ID without a virtual file system.",
+  "authors": "atssuroe",
+  "repository_url": "https://github.com/atssuroe/shoko-scraper",
+  "namespace": "shoko-scraper",
+  "tags": [
+    "plex",
+    "jellyfin",
+    "nfo",
+    "plexmatch",
+    "tmdb"
+  ],
+  "releases": []
+}
