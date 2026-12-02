@@ -1,5 +1,5 @@
 {
-  "description": "artworkSource = anidb: the AniDB poster; backdrops and stills fall back to TMDB, the logo slot is empty.",
+  "description": "artworkSource = anidb: AniDB pictures are season posters, so season 1 takes the AniDB one; show art, specials and stills fall back to TMDB.",
   "files": [
     {
       "videoPath": "/media/Anime/Frieren - Beyond Journey's End/Sousou no Frieren/[Group] Frieren - 01.mkv",
@@ -105,15 +105,6 @@
             "votes": 20,
             "width": 1000,
             "height": 1500
-          },
-          {
-            "imageId": "tmdb209867-anidb-poster",
-            "kind": "Poster",
-            "source": "Anidb",
-            "format": "Jpeg",
-            "size": 100000,
-            "width": 600,
-            "height": 850
           }
         ],
         "ShowBackdrop": [
@@ -189,6 +180,15 @@
             "language": "en",
             "width": 1000,
             "height": 1500
+          },
+          {
+            "imageId": "tmdb209867-s1-anidb",
+            "kind": "Poster",
+            "source": "Anidb",
+            "format": "Jpeg",
+            "size": 100000,
+            "width": 600,
+            "height": 850
           }
         ]
       },

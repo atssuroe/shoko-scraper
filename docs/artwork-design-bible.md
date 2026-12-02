@@ -79,31 +79,32 @@ Each show, season, episode and movie has a fixed set of **slots**; each slot get
 
 | Value | Candidates for a slot | Who decides the pick |
 | --- | --- | --- |
-| `shoko` (default) | Every image Shoko holds for the entry, from any source (TMDB, AniDB, user uploads, image contributors), read through the **Shoko** series or episode so linked entries' images are included | Shoko: its preferred image, else its default image, i.e. exactly what Shoko's own Web UI shows. The ranking below only breaks a tie when Shoko has neither |
+| `shoko` (default) | The images Shoko holds for the entity that stands for the slot (table below): the TMDB show for show art, the AniDB entry that is the season (else the TMDB season) for a season poster, the Shoko episode for a still, the Shoko series for a film | Shoko: that entity's preferred image, else its default image, i.e. what Shoko's own Web UI shows for it. The ranking below only breaks a tie when Shoko has neither |
 | `tmdb` | Only images whose source is TMDB, read from the TMDB show, season, episode or movie | The ranking below, after a preferred image (step 1) |
 | `anidb` | Only images whose source is AniDB, read from the AniDB entry | The ranking below, after a preferred image (step 1) |
 
-- AniDB has only posters: no backdrops, logos, banners or episode stills. With `anidb`, those slots fall back to TMDB when `artworkSourceFallback` is on (default), else stay empty. In the other direction, with `tmdb` a slot TMDB cannot fill (a show with no TMDB link at all, or a TMDB entry without that image type) falls back to AniDB's poster under the same setting. `shoko` needs no fallback.
+- **An AniDB entry is a season of the TMDB show** (owner correction 2026-12-02): Shoko has no seasons, each AniDB entry is one. So an AniDB picture is a *season* poster, never a show poster, for a show linked to TMDB; show art is the TMDB show's (TMDB's and fanart.tv's images). Only a show with no TMDB link at all is its AniDB entry and takes its picture as the show poster; a film is its own entry and takes its picture too.
+- AniDB has only those pictures: no show-level art, backdrops, logos, banners or episode stills. With `anidb`, those slots fall back to TMDB when `artworkSourceFallback` is on (default), else stay empty. In the other direction, with `tmdb` a slot TMDB cannot fill falls back to AniDB's picture under the same setting where one applies (a season poster, or the show poster of a show with no TMDB link). `shoko` needs no fallback.
 - Every slot's choice is logged with the source it came from, and the dry-run audit shows it, so the user can see why a poster was picked.
 - Changing `artworkSource` re-queues every show (section 9). Owned files whose chosen image changed are replaced in that pass; nothing else moves.
 
 **Slots (v2.0)**
 
-| Slot | Entity read (`tmdb` / `anidb`; `shoko` reads the Shoko series or episode) | Shoko `ImageEntityType` | Default on |
+| Slot | Entity read | Shoko `ImageEntityType` | Default on |
 | --- | --- | --- | --- |
-| `show.poster` | TMDB show / the show's first AniDB entry | `Primary` | yes |
+| `show.poster` | TMDB show (a show with no TMDB link: its AniDB entry) | `Primary` | yes |
 | `show.backdrop` | TMDB show | `Backdrop` | yes |
 | `show.logo` | TMDB show | `Logo` | yes |
 | `show.banner` | TMDB show | `Banner` | yes (owner decision 2026-12-02; often empty, since TMDB has few banners) |
-| `season.poster` | TMDB season / the AniDB entry filling that season | `Primary` | yes |
-| `episode.thumb` | TMDB episode | `Backdrop` (Shoko stores stills there) | yes |
-| `movie.poster` / `.backdrop` / `.logo` | TMDB movie / the AniDB entry | `Primary` / `Backdrop` / `Logo` | yes |
+| `season.poster` | TMDB season, and the AniDB entry that is exactly that season (below) | `Primary` | yes |
+| `episode.thumb` | Shoko episode and TMDB episode | `Backdrop` (Shoko stores stills there) | yes |
+| `movie.poster` / `.backdrop` / `.logo` | TMDB movie and the AniDB entry (Shoko series) | `Primary` / `Backdrop` / `Logo` | yes |
 
 **Which entry stands for a show, a season or an episode**
 
-- **Show:** the first AniDB entry of the show (lowest TMDB season it fills, then earliest air date, then AniDB ID). With `shoko`, that entry's Shoko series; with `anidb`, its AniDB poster.
-- **Season:** the AniDB entry filling that TMDB season; when several fill it (a split cour), the first by air date. Season 0 takes the show's entry under `anidb` and `shoko`, and the TMDB season-0 poster under `tmdb`.
-- **Episode:** the Shoko episode of the file's first `EpisodeRef` (`shoko`), or its TMDB episode (`tmdb`; also the fallback for `anidb`).
+- **Show:** the TMDB show itself, with its own preferred and default image; a Shoko series' preferred image counts when it is one of the show's images. With no TMDB link, the show's (only) AniDB entry.
+- **Season:** the AniDB entry that is exactly that season, the same test v1 uses for season names: every regular episode of the entry is in that season (a split cour: the first entry by air date). Specials: an entry holding only specials (an OVA). An entry spanning seasons (a long-runner) stands for none of them, and a season with no such entry takes only the TMDB season's poster. Under `shoko` the season reads that entry as Shoko shows it, else the TMDB season as Shoko shows it.
+- **Episode:** the Shoko episode of the file's first `EpisodeRef`, with its linked TMDB episode.
 
 **Selection rule, per slot** (first match wins, over the candidates the art source allows)
 

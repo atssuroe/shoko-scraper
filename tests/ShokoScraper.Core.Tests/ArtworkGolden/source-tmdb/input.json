@@ -1,5 +1,5 @@
 {
-  "description": "artworkSource = tmdb: an AniDB poster marked preferred does not beat TMDB's ranking (it is not from the chosen source), but a preferred fanart.tv banner does.",
+  "description": "artworkSource = tmdb: season 1's AniDB picture marked preferred does not beat TMDB's season poster (it is not from the chosen source), but a preferred fanart.tv banner beats TMDB's banner.",
   "files": [
     {
       "videoPath": "/media/Anime/Frieren - Beyond Journey's End/Sousou no Frieren/[Group] Frieren - 01.mkv",
@@ -105,23 +105,6 @@
             "votes": 20,
             "width": 1000,
             "height": 1500
-          },
-          {
-            "imageId": "tmdb209867-anidb-poster",
-            "kind": "Poster",
-            "source": "Anidb",
-            "format": "Jpeg",
-            "size": 100000,
-            "width": 600,
-            "height": 850
-          },
-          {
-            "imageId": "anidb-preferred",
-            "kind": "Poster",
-            "source": "Anidb",
-            "format": "Jpeg",
-            "size": 100000,
-            "isPreferred": true
           }
         ],
         "ShowBackdrop": [
@@ -193,6 +176,16 @@
             "language": "en",
             "width": 1000,
             "height": 1500
+          },
+          {
+            "imageId": "tmdb209867-s1-anidb",
+            "kind": "Poster",
+            "source": "Anidb",
+            "format": "Jpeg",
+            "size": 100000,
+            "width": 600,
+            "height": 850,
+            "isPreferred": true
           }
         ]
       },

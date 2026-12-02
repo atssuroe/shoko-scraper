@@ -23,10 +23,13 @@ namespace ShokoScraper.Plugin.Shoko;
 /// </summary>
 /// <remarks>
 ///   <list type="bullet">
-///     <item>The show is represented by its first AniDB entry: the lowest TMDB season it fills, then the earliest
-///       air date, then the AniDB ID. A season by the entry filling it (the first by air date for a split cour).</item>
-///     <item>Under the Shoko art source, each slot reads the Shoko series or episode with its linked entries' images,
-///       so Shoko's own preferred and default images apply, exactly as its Web UI shows them.</item>
+///     <item>An AniDB entry is a season of the TMDB show, so show art is the TMDB show's (TMDB and fanart.tv images)
+///       and an AniDB picture is a season poster: for the season the entry is exactly (the first by air date for a
+///       split cour), or for specials when the entry holds only specials. A show with no TMDB link is its AniDB entry,
+///       and a film is its own, so those take the entry's picture.</item>
+///     <item>Under the Shoko art source, each slot reads the entity Shoko shows for it (the TMDB show, the entry
+///       that is the season or else the TMDB season, the Shoko episode), with that entity's preferred and default
+///       images.</item>
 ///     <item>Under TMDB or AniDB, a slot reads the TMDB entity (show, season of the ordering in use, episode, film)
 ///       and the AniDB entry's picture; the selector keeps the chosen source's. "Preferred" is still read through the
 ///       Shoko series or episode, which also sees a preference set on a linked entry.</item>
@@ -75,9 +78,14 @@ public sealed class ArtworkResolver(IMetadataService metadataService)
             ? metadataService.GetMovie(Guid(MetadataEntityType.Movie, movieId))
             : null;
 
+        // Show art is the TMDB show's: an AniDB entry is one of its seasons, so its picture is a season poster.
+        // Only a show with no TMDB link at all is its AniDB entry, and takes that entry's picture.
+        var isTmdbShow = episodes.FirstOrDefault()?.Show.TmdbShowId is not null;
         if (episodes.Count > 0)
             foreach (var (slot, type) in ShowSlots.Where(pair => options.Slots.Contains(pair.Slot)))
-                slots[slot] = ForSeriesSlot(representative.Series, tmdbShow, type, shokoMode);
+                slots[slot] = isTmdbShow
+                    ? tmdbShow is null ? [] : ForTmdbEntity(tmdbShow, entries.Select(entry => entry.Series), type, shokoMode)
+                    : ForSeriesSlot(representative.Series, null, type, shokoMode);
         if (movies.Count > 0)
             foreach (var (slot, type) in MovieSlots.Where(pair => options.Slots.Contains(pair.Slot)))
                 slots[slot] = ForSeriesSlot(representative.Series, tmdbMovie, type, shokoMode);
@@ -87,10 +95,7 @@ public sealed class ArtworkResolver(IMetadataService metadataService)
         {
             var tmdbSeasons = SeasonsOf(tmdbShow, respectPreferredOrdering);
             foreach (var season in episodes.SelectMany(file => file.Episodes).Select(episode => episode.Season).Distinct().Order())
-            {
-                var filling = season == 0 ? representative : entries.FirstOrDefault(entry => entry.Seasons.Contains(season)) ?? representative;
-                seasons[season] = ForSeason(filling.Series, tmdbSeasons.GetValueOrDefault(season), season, options.Source);
-            }
+                seasons[season] = ForSeason(EntryFor(entries, season)?.Series, tmdbSeasons.GetValueOrDefault(season), options.Source);
         }
 
         var thumbs = new Dictionary<int, IReadOnlyList<ImageInfo>>();
@@ -106,6 +111,14 @@ public sealed class ArtworkResolver(IMetadataService metadataService)
 
     private sealed record Entry(IShokoSeries Series, IReadOnlySet<int> Seasons);
 
+    // The AniDB entry that is exactly this season (as for v1's season names): its picture is that season's key visual.
+    // A regular season takes an entry whose regular episodes are all in it (the first by air date for a split cour);
+    // specials take an entry holding only specials (an OVA). An entry spanning seasons stands for none of them.
+    private static Entry? EntryFor(IReadOnlyList<Entry> entries, int season)
+        => season == 0
+            ? entries.FirstOrDefault(entry => entry.Seasons.Count == 1 && entry.Seasons.Contains(0))
+            : entries.FirstOrDefault(entry => entry.Seasons.Where(number => number > 0).ToHashSet() is { Count: 1 } regular && regular.Contains(season));
+
     // The show's AniDB entries in representative order.
     private List<Entry> Entries(IReadOnlyList<FileIdentity> files)
         => [.. files
@@ -117,7 +130,19 @@ public sealed class ArtworkResolver(IMetadataService metadataService)
             .ThenBy(entry => entry.Series.AirDate is { } aired ? (aired.Year, aired.Month ?? 0, aired.Day ?? 0) : (int.MaxValue, 0, 0))
             .ThenBy(entry => entry.Series.AnidbAnimeID)];
 
-    // Show or film slot: the Shoko series with its linked entries (TMDB, AniDB, fanart.tv), plus the TMDB entity itself.
+    // A TMDB show's slot: its own images (TMDB's, and fanart.tv's, which are linked to it), with its own preferred and
+    // default image. A Shoko series' preferred image counts too when it is one of the show's images.
+    private static IReadOnlyList<ImageInfo> ForTmdbEntity(IWithImages tmdb, IEnumerable<IShokoSeries> entries, ImageEntityType type, bool shokoMode)
+    {
+        var images = Images(tmdb, type, linked: false).ToList();
+        var ids = images.Select(image => image.ID).ToHashSet();
+        var preferred = tmdb.GetPreferredImageForType(type)?.ID
+            ?? entries.Select(entry => entry.GetPreferredImageForType(type)?.ID).FirstOrDefault(id => id is { } found && ids.Contains(found));
+        var fallback = shokoMode ? tmdb.GetDefaultImageForType(type, false)?.ID : null;
+        return Infos(images, type, preferred, fallback);
+    }
+
+    // A film's slot or an AniDB-only show's: the Shoko series is the work itself here, with its linked entries' images.
     private static IReadOnlyList<ImageInfo> ForSeriesSlot(IShokoSeries series, IWithImages? tmdb, ImageEntityType type, bool shokoMode)
     {
         var preferred = series.GetPreferredImageForType(type)?.ID;
@@ -126,19 +151,23 @@ public sealed class ArtworkResolver(IMetadataService metadataService)
         return Infos(images, type, preferred, fallback);
     }
 
-    // Season poster: Shoko mode reads the entry's Shoko series; otherwise the TMDB season and the entry's AniDB picture.
-    private static IReadOnlyList<ImageInfo> ForSeason(IShokoSeries entry, ISeason? tmdbSeason, int season, ArtworkSourceMode source)
+    // Season poster. Shoko: the entry that is this season, as Shoko shows it, else the TMDB season as Shoko shows it.
+    // TMDB and AniDB: the TMDB season and that entry's AniDB picture; the selector keeps the chosen source's.
+    private static IReadOnlyList<ImageInfo> ForSeason(IShokoSeries? entry, ISeason? tmdbSeason, ArtworkSourceMode source)
     {
+        const ImageEntityType Poster = ImageEntityType.Primary;
         if (source == ArtworkSourceMode.Shoko)
-            return Infos(Images(entry, ImageEntityType.Primary, linked: true), ImageEntityType.Primary, entry.GetPreferredImageForType(ImageEntityType.Primary)?.ID, entry.GetDefaultImageForType(ImageEntityType.Primary, false)?.ID);
+        {
+            if (entry is not null)
+                return Infos(Images(entry, Poster, linked: true), Poster, entry.GetPreferredImageForType(Poster)?.ID, entry.GetDefaultImageForType(Poster, false)?.ID);
+            return tmdbSeason is null ? [] : Infos(Images(tmdbSeason, Poster, linked: false), Poster, tmdbSeason.GetPreferredImageForType(Poster)?.ID, tmdbSeason.GetDefaultImageForType(Poster, false)?.ID);
+        }
 
-        var preferred = tmdbSeason?.GetPreferredImageForType(ImageEntityType.Primary)?.ID ?? entry.GetPreferredImageForType(ImageEntityType.Primary)?.ID;
-        var images = tmdbSeason is null ? [] : Images(tmdbSeason, ImageEntityType.Primary, linked: false);
-
-        // Specials take the TMDB season-0 poster only under TMDB (section 4); an AniDB entry's poster stands for a cour.
-        if (!(season == 0 && source == ArtworkSourceMode.Tmdb) && entry.AnidbAnime is { } anime)
-            images = images.Concat(Images(anime, ImageEntityType.Primary, linked: false));
-        return Infos(images, ImageEntityType.Primary, preferred, null);
+        var preferred = tmdbSeason?.GetPreferredImageForType(Poster)?.ID ?? entry?.GetPreferredImageForType(Poster)?.ID;
+        var images = tmdbSeason is null ? [] : Images(tmdbSeason, Poster, linked: false);
+        if (entry?.AnidbAnime is { } anime)
+            images = images.Concat(Images(anime, Poster, linked: false));
+        return Infos(images, Poster, preferred, null);
     }
 
     // Episode still: the Shoko episode with its linked entries, plus the TMDB episode itself.

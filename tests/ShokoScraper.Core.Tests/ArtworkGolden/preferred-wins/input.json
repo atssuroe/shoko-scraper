@@ -106,15 +106,6 @@
             "width": 1000,
             "height": 1500,
             "isPreferred": true
-          },
-          {
-            "imageId": "tmdb209867-anidb-poster",
-            "kind": "Poster",
-            "source": "Anidb",
-            "format": "Jpeg",
-            "size": 100000,
-            "width": 600,
-            "height": 850
           }
         ],
         "ShowBackdrop": [
@@ -190,6 +181,15 @@
             "language": "en",
             "width": 1000,
             "height": 1500
+          },
+          {
+            "imageId": "tmdb209867-s1-anidb",
+            "kind": "Poster",
+            "source": "Anidb",
+            "format": "Jpeg",
+            "size": 100000,
+            "width": 600,
+            "height": 850
           }
         ]
       },

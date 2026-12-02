@@ -1,13 +1,14 @@
 ## tmdb:209867
+/media/Anime/Frieren - Beyond Journey's End/Sousou no Frieren/Season01.jpg <- tmdb209867-s1-anidb
 /media/Anime/Frieren - Beyond Journey's End/banner.jpg <- tmdb209867-fanart-banner
-/media/Anime/Frieren - Beyond Journey's End/poster.jpg <- tmdb209867-anidb-poster
-- show / ShowPoster: Chosen tmdb209867-anidb-poster | ranked, AniDB
+/media/Anime/Frieren - Beyond Journey's End/season01-poster.jpg <- tmdb209867-s1-anidb
+- show / ShowPoster: Empty | no image from AniDB or fanart.tv
 - show / ShowBackdrop: Empty | no image from AniDB or fanart.tv
 - show / ShowLogo: Empty | no image from AniDB or fanart.tv
 - show / ShowBanner: Chosen tmdb209867-fanart-banner | ranked, fanart.tv fallback
 - specials / SeasonPoster: Empty | no image from AniDB or fanart.tv
-- season 1 / SeasonPoster: Empty | no image from AniDB or fanart.tv
-- season 1 (Plex) / SeasonPoster: Empty | no image from AniDB or fanart.tv
+- season 1 / SeasonPoster: Chosen tmdb209867-s1-anidb | ranked, AniDB
+- season 1 (Plex) / SeasonPoster: Chosen tmdb209867-s1-anidb | ranked, AniDB
 - /media/Anime/Frieren - Beyond Journey's End/Sousou no Frieren/[Group] Frieren - 01.mkv / EpisodeThumb: Empty | no image from AniDB or fanart.tv
 - /media/Anime/Frieren - Beyond Journey's End/Sousou no Frieren/[Group] Frieren - 02.mkv / EpisodeThumb: Empty | no image from AniDB or fanart.tv
 - /media/Anime/Frieren - Beyond Journey's End/Sousou no Frieren/[Group] Frieren - S1.mkv / EpisodeThumb: Empty | no image from AniDB or fanart.tv

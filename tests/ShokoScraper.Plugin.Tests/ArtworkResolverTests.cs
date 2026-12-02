@@ -73,32 +73,120 @@ public sealed class ArtworkResolverTests : IDisposable
 
     private static ArtworkOptions Options(ArtworkSourceMode source) => new() { Source = source };
 
-    [Fact]
-    public void Shoko_mode_reads_the_first_entrys_series_with_its_preferred_and_default_images()
+    private Mock<ISeries> TmdbShow(params ISeason[] seasons)
     {
-        var cour2 = Series(2, 2024);
+        var show = new Mock<ISeries> { DefaultValue = DefaultValue.Empty };
+        show.Setup(s => s.Seasons).Returns(seasons);
+        show.Setup(s => s.Orderings).Returns([Ordering(true, seasons)]);
+        _metadata.Setup(m => m.GetSeries(It.Is<MetadataGuid>(g => g.ID == "500"))).Returns(show.Object);
+        return show;
+    }
+
+    [Fact]
+    public void Show_art_is_the_tmdb_shows_never_an_anidb_entrys_picture()
+    {
+        // Shoko's default for the series is the AniDB picture: that is the cour's key visual, a season poster.
         var cour1 = Series(1, 2023);
-        var tmdbPoster = Image("tmdb-poster.jpg", MetadataSource.TMDB, bytes: 1234, language: "en");
-        var anidbPoster = Image("anidb.jpg", MetadataSource.AniDB);
-        Has(cour1, ImageEntityType.Primary, linked: true, tmdbPoster, anidbPoster);
-        cour1.Setup(s => s.GetPreferredImageForType(ImageEntityType.Primary)).Returns(anidbPoster);
-        cour1.Setup(s => s.GetDefaultImageForType(ImageEntityType.Primary, false)).Returns(tmdbPoster);
+        var cour2 = Series(2, 2024);
+        var anidbPicture = Image("cour1.jpg", MetadataSource.AniDB);
+        Has(cour1, ImageEntityType.Primary, linked: true, anidbPicture, Image("cour1-linked-tmdb.jpg", MetadataSource.TMDB));
+        cour1.Setup(s => s.GetDefaultImageForType(ImageEntityType.Primary, false)).Returns(anidbPicture);
         Has(cour2, ImageEntityType.Primary, linked: true, Image("cour2.jpg", MetadataSource.AniDB));
+
+        var show = TmdbShow();
+        var showPoster = Image("show.jpg", MetadataSource.TMDB, bytes: 1234, language: "en");
+        var otherPoster = Image("show-ja.jpg", MetadataSource.TMDB, language: "ja");
+        var fanartBanner = Image("fanart-banner.jpg", FanartSource.Source);
+        Has(show, ImageEntityType.Primary, linked: false, showPoster, otherPoster);
+        Has(show, ImageEntityType.Banner, linked: false, fanartBanner);
+        show.Setup(s => s.GetDefaultImageForType(ImageEntityType.Primary, false)).Returns(showPoster);
 
         var artwork = _resolver.Resolve([File("/a/2.mkv", 2, Ep(2, 1, 21)), File("/a/1.mkv", 1, Ep(1, 1, 11))], Options(ArtworkSourceMode.Shoko), true);
 
         var posters = artwork.For(ArtSlot.ShowPoster);
-        Assert.Equal(2, posters.Count);
-        var tmdb = posters.Single(p => p.Source == ArtSource.Tmdb);
-        Assert.True(tmdb.IsDefault);
-        Assert.False(tmdb.IsPreferred);
-        Assert.Equal(1234, tmdb.Size);
-        Assert.Equal("en", tmdb.Language);
-        Assert.True(posters.Single(p => p.Source == ArtSource.Anidb).IsPreferred);
+        Assert.Equal(["show.jpg", "show-ja.jpg"], Names(posters));
+        Assert.True(posters[0].IsDefault);
+        Assert.Equal(1234, posters[0].Size);
+        Assert.Equal("en", posters[0].Language);
+        Assert.Equal(["fanart-banner.jpg"], Names(artwork.For(ArtSlot.ShowBanner)));
+        Assert.Equal(ArtSource.Fanart, artwork.For(ArtSlot.ShowBanner)[0].Source);
 
-        // The second cour is read only for its own season's poster, never for the show's.
-        Assert.DoesNotContain("cour2.jpg", Names(posters));
+        // Each cour's picture is its own season's poster instead, Shoko's default for it.
+        Assert.Equal(["cour1.jpg", "cour1-linked-tmdb.jpg"], Names(artwork.SeasonPosters[1]));
+        Assert.True(artwork.SeasonPosters[1][0].IsDefault);
         Assert.Equal(["cour2.jpg"], Names(artwork.SeasonPosters[2]));
+    }
+
+    [Fact]
+    public void A_poster_set_as_preferred_on_a_shoko_series_counts_for_the_show_only_when_it_is_the_shows()
+    {
+        var cour = Series(1, 2023);
+        var show = TmdbShow();
+        var chosen = Image("chosen.jpg", MetadataSource.TMDB);
+        Has(show, ImageEntityType.Primary, linked: false, Image("first.jpg", MetadataSource.TMDB), chosen);
+        cour.Setup(s => s.GetPreferredImageForType(ImageEntityType.Primary)).Returns(chosen);
+
+        var artwork = _resolver.Resolve([File("/a/1.mkv", 1, Ep(1, 1, 11))], Options(ArtworkSourceMode.Tmdb), true);
+        Assert.True(artwork.For(ArtSlot.ShowPoster).Single(image => image.ImageId == chosen.ID.ToString("D")).IsPreferred);
+
+        cour.Setup(s => s.GetPreferredImageForType(ImageEntityType.Primary)).Returns(Image("cour-picture.jpg", MetadataSource.AniDB));
+        artwork = _resolver.Resolve([File("/a/1.mkv", 1, Ep(1, 1, 11))], Options(ArtworkSourceMode.Tmdb), true);
+        Assert.DoesNotContain(artwork.For(ArtSlot.ShowPoster), image => image.IsPreferred);
+    }
+
+    [Fact]
+    public void A_show_with_no_tmdb_link_is_its_anidb_entry_and_takes_its_picture()
+    {
+        var series = Series(1, 2023);
+        var picture = Image("anidb.jpg", MetadataSource.AniDB);
+        Has(series, ImageEntityType.Primary, linked: true, picture);
+        series.Setup(s => s.GetDefaultImageForType(ImageEntityType.Primary, false)).Returns(picture);
+        var file = File("/a/1.mkv", 1, Ep(1, 1, 11)) with { Show = new ShowRef(null, null, null, "Obscure", 1994), Source = IdentitySource.AnidbFallback };
+
+        var artwork = _resolver.Resolve([file], Options(ArtworkSourceMode.Shoko), true);
+
+        Assert.Equal(["anidb.jpg"], Names(artwork.For(ArtSlot.ShowPoster)));
+        Assert.True(artwork.For(ArtSlot.ShowPoster)[0].IsDefault);
+    }
+
+    [Fact]
+    public void A_tmdb_show_missing_from_shoko_gets_no_show_art_rather_than_a_season_poster()
+    {
+        var cour = Series(1, 2023);
+        Has(cour, ImageEntityType.Primary, linked: true, Image("cour.jpg", MetadataSource.AniDB));
+
+        var artwork = _resolver.Resolve([File("/a/1.mkv", 1, Ep(1, 1, 11))], Options(ArtworkSourceMode.Shoko), true);
+
+        Assert.Empty(artwork.For(ArtSlot.ShowPoster));
+        Assert.Equal(["cour.jpg"], Names(artwork.SeasonPosters[1]));
+    }
+
+    [Fact]
+    public void An_entry_spanning_seasons_is_no_seasons_poster_so_each_season_takes_tmdbs()
+    {
+        var longRunner = Series(1, 1999);
+        Has(longRunner, ImageEntityType.Primary, linked: true, Image("long-runner.jpg", MetadataSource.AniDB));
+        var season1 = Season(1, Image("tmdb-s1.jpg", MetadataSource.TMDB));
+        var season2 = Season(2, Image("tmdb-s2.jpg", MetadataSource.TMDB));
+        TmdbShow(season1.Object, season2.Object);
+
+        var artwork = _resolver.Resolve([File("/a/1.mkv", 1, Ep(1, 1, 11)), File("/a/62.mkv", 1, Ep(2, 1, 72))], Options(ArtworkSourceMode.Shoko), true);
+
+        Assert.Equal(["tmdb-s1.jpg"], Names(artwork.SeasonPosters[1]));
+        Assert.Equal(["tmdb-s2.jpg"], Names(artwork.SeasonPosters[2]));
+    }
+
+    [Fact]
+    public void An_ova_entry_holding_only_specials_is_the_specials_poster()
+    {
+        Series(1, 2023);
+        var ova = Series(9, 2024);
+        Has(ova, ImageEntityType.Primary, linked: true, Image("ova.jpg", MetadataSource.AniDB));
+        TmdbShow(Season(0, Image("tmdb-s0.jpg", MetadataSource.TMDB)).Object);
+
+        var artwork = _resolver.Resolve([File("/a/1.mkv", 1, Ep(1, 1, 11)), File("/b/ova.mkv", 9, Ep(0, 5, 91))], Options(ArtworkSourceMode.Shoko), true);
+
+        Assert.Equal(["ova.jpg"], Names(artwork.SeasonPosters[0]));
     }
 
     [Fact]
@@ -146,8 +234,10 @@ public sealed class ArtworkResolverTests : IDisposable
         var defaultOrder = _resolver.Resolve(files, Options(ArtworkSourceMode.Tmdb), respectPreferredOrdering: false);
 
         Assert.Equal(["group-s1.jpg", "cour.jpg"], Names(tmdb.SeasonPosters[1]));
-        Assert.Equal(["group-s0.jpg"], Names(tmdb.SeasonPosters[0]));          // specials: TMDB only under TMDB
-        Assert.Equal(["group-s0.jpg", "cour.jpg"], Names(anidb.SeasonPosters[0]));
+        // The entry holds season 1 and specials, so it is season 1's: specials take TMDB's season 0 in every mode.
+        Assert.Equal(["group-s0.jpg"], Names(tmdb.SeasonPosters[0]));
+        Assert.Equal(["group-s0.jpg"], Names(anidb.SeasonPosters[0]));
+        Assert.Equal(["group-s1.jpg", "cour.jpg"], Names(anidb.SeasonPosters[1]));
         Assert.Equal(["default-s1.jpg", "cour.jpg"], Names(defaultOrder.SeasonPosters[1]));
     }
 
