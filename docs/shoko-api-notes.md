@@ -283,10 +283,8 @@ named here is compiled in `spike/ApiSpike/ApiSurface.cs`.
 **Open for the live check (A-T0)**
 
 - **Where does *Set As Preferred* in the Web UI land?** Preferred status lives on a cross-reference of one
-  entity. If the Web UI stores it on the Shoko series and not on the TMDB show, reading the TMDB show's
-  preferred image would miss the user's choice. Proposed rule until checked: for show art, the TMDB show's own
-  preferred image, else the preferred image of the show's first Shoko series (lowest season, then air date)
-  when that image is also one of the TMDB show's images; for a season poster, that season's Shoko series.
-  The check: mark a poster preferred in Shoko, then read `GetPreferredImageCrossReferenceForType(Primary)` on
-  both the Shoko series and the TMDB show from the dry-run audit.
+  entity. The bible (section 4) now reads preferred images through the Shoko series or episode, whose
+  `GetPreferredImageForType` also inherits a preference set on a linked TMDB or AniDB entry, so the choice is
+  found either way. The live check confirms it: mark a poster preferred in Shoko and see the dry-run audit
+  pick it under all three art sources (when it is a candidate).
 - Whether TMDB episode stills really arrive as `Backdrop` on the TMDB episode (the providers README says so).

@@ -10,7 +10,7 @@ This bible extends the v1 design bible and `docs/shoko-api-notes.md`; anything n
 
 **Goals**
 
-- **A1 — Local artwork for three servers.** Poster, backdrop, logo (and optional banner) per show; poster per season; thumbnail per episode; poster, backdrop and logo per movie. One file set that Plex, Jellyfin and Kodi each pick up with built-in local-asset support.
+- **A1 — Local artwork for three servers.** Poster, backdrop, logo and banner per show; poster per season; thumbnail per episode; poster, backdrop and logo per movie. One file set that Plex, Jellyfin and Kodi each pick up with built-in local-asset support.
 - **A2 — Shoko is the source of truth.** Images come from Shoko's own image store, honouring the image the user marked *preferred* in Shoko. The plugin never calls TMDB, AniDB or any other site itself.
 - **A3 — Same pipeline, same guarantees.** Artwork goes through v1's dirty-key queue, layout planner, diff engine and ledger: event-driven, debounced, atomic, idempotent, never touches a file it does not own.
 - **A4 — Cheap at rest.** A steady-state pass reads no image bytes: it compares image identities and file sizes from the ledger, and copies only when the chosen image changed.
@@ -73,36 +73,47 @@ Shoko already downloads and links images for every entry its metadata sources co
 
 ## 4. Artwork slots and image selection
 
-Each show, season, episode and movie has a fixed set of **slots**; each slot gets at most one image, chosen by the same deterministic rule, with the user's preferred image in Shoko always winning.
+Each show, season, episode and movie has a fixed set of **slots**; each slot gets at most one image, chosen by one deterministic rule. Which images the rule may choose from is the user's choice of **art source**.
+
+**Art source (`artworkSource`, owner decision 2026-12-02)**
+
+| Value | Candidates for a slot | Who decides the pick |
+| --- | --- | --- |
+| `shoko` (default) | Every image Shoko holds for the entry, from any source (TMDB, AniDB, user uploads, image contributors), read through the **Shoko** series or episode so linked entries' images are included | Shoko: its preferred image, else its default image, i.e. exactly what Shoko's own Web UI shows. The ranking below only breaks a tie when Shoko has neither |
+| `tmdb` | Only images whose source is TMDB, read from the TMDB show, season, episode or movie | The ranking below, after a preferred image (step 1) |
+| `anidb` | Only images whose source is AniDB, read from the AniDB entry | The ranking below, after a preferred image (step 1) |
+
+- AniDB has only posters: no backdrops, logos, banners or episode stills. With `anidb`, those slots fall back to TMDB when `artworkSourceFallback` is on (default), else stay empty. In the other direction, with `tmdb` a slot TMDB cannot fill (a show with no TMDB link at all, or a TMDB entry without that image type) falls back to AniDB's poster under the same setting. `shoko` needs no fallback.
+- Every slot's choice is logged with the source it came from, and the dry-run audit shows it, so the user can see why a poster was picked.
+- Changing `artworkSource` re-queues every show (section 9). Owned files whose chosen image changed are replaced in that pass; nothing else moves.
 
 **Slots (v2.0)**
 
-| Slot | Entity read | Shoko `ImageType` | Default on |
+| Slot | Entity read (`tmdb` / `anidb`; `shoko` reads the Shoko series or episode) | Shoko `ImageEntityType` | Default on |
 | --- | --- | --- | --- |
-| `show.poster` | TMDB show (fallback shows: AniDB entry) | `Primary` | yes |
+| `show.poster` | TMDB show / the show's first AniDB entry | `Primary` | yes |
 | `show.backdrop` | TMDB show | `Backdrop` | yes |
 | `show.logo` | TMDB show | `Logo` | yes |
-| `show.banner` | TMDB show | `Banner` | no (rarely on TMDB, few clients show it) |
-| `season.poster` | TMDB season (or AniDB entry, see below) | `Primary` | yes |
+| `show.banner` | TMDB show | `Banner` | yes (owner decision 2026-12-02; often empty, since TMDB has few banners) |
+| `season.poster` | TMDB season / the AniDB entry filling that season | `Primary` | yes |
 | `episode.thumb` | TMDB episode | `Backdrop` (Shoko stores stills there) | yes |
-| `movie.poster` / `.backdrop` / `.logo` | TMDB movie (fallback: AniDB entry) | `Primary` / `Backdrop` / `Logo` | yes |
+| `movie.poster` / `.backdrop` / `.logo` | TMDB movie / the AniDB entry | `Primary` / `Backdrop` / `Logo` | yes |
 
-**Selection rule, per slot** (first match wins)
+**Which entry stands for a show, a season or an episode**
 
-1. Shoko's **preferred/default** image for that entity and type, if it is available locally and `respectShokoPreferred` is on.
-2. Otherwise, among locally available images of the type: prefer languages in this order: the configured `imageLanguages` (default `en`, then the show's original language, then any). For `Backdrop` and episode thumbs, **text-less images** (no language) come first, since text on a backdrop clashes with the server's own title.
-3. Then highest `Rating`, then most `RatingVotes`, then largest `Width × Height`, then the image ID in ordinal order (a stable tie-break, so output never flips between passes).
-4. No local image: the slot is **empty** (section 8 says what happens to an existing file).
+- **Show:** the first AniDB entry of the show (lowest TMDB season it fills, then earliest air date, then AniDB ID). With `shoko`, that entry's Shoko series; with `anidb`, its AniDB poster.
+- **Season:** the AniDB entry filling that TMDB season; when several fill it (a split cour), the first by air date. Season 0 takes the show's entry under `anidb` and `shoko`, and the TMDB season-0 poster under `tmdb`.
+- **Episode:** the Shoko episode of the file's first `EpisodeRef` (`shoko`), or its TMDB episode (`tmdb`; also the fallback for `anidb`).
 
-The rule is a pure function in the core (`ArtworkSelector`), fed plain `ImageInfo` records by the resolver, and unit-tested without Shoko.
+**Selection rule, per slot** (first match wins, over the candidates the art source allows)
 
-**Which entity feeds a season poster**
+1. Shoko's **preferred** image for that entity and type, if it is a candidate, available locally and `respectShokoPreferred` is on. It is read through the Shoko series or episode, which also sees a preference set on a linked TMDB or AniDB entry, so a *Set As Preferred* in the Web UI counts wherever Shoko stored it.
+2. `shoko` only: Shoko's **default** image for that type (`GetDefaultImageForType`), if available locally.
+3. Otherwise, among locally available, enabled candidates: prefer languages in this order: the configured `imageLanguages` (default `en`, then the show's original language, then any). For `Backdrop` and episode thumbs, **text-less images** (no language) come first, since text on a backdrop clashes with the server's own title.
+4. Then highest `Rating`, then most `RatingVotes`, then largest `Width × Height`, then the image ID in ordinal order (a stable tie-break, so output never flips between passes).
+5. No local candidate: the source fallback above, then the slot is **empty** (section 8 says what happens to an existing file).
 
-- `seasonPosterSource = tmdb` (default): the TMDB season's poster.
-- `seasonPosterSource = anidb`: when a TMDB season is filled by exactly one AniDB entry (the same test v1 uses for `<namedseason>`), use that entry's AniDB poster; otherwise fall back to TMDB. Anime fans often prefer this, since each cour has its own key visual.
-- Season 0 uses the TMDB season-0 poster only; it never takes an AniDB poster.
-
-**AniDB fallback shows** (no TMDB link): `show.poster` = the AniDB entry's poster; every other slot is empty. AniDB has no backdrops, logos or episode stills.
+The rule is a pure function in the core (`ArtworkSelector`), fed plain `ImageInfo` records (each carrying its source and its preferred and default flags) by the resolver, and unit-tested without Shoko.
 
 **Multi-episode and split files**
 
@@ -195,7 +206,7 @@ The v1 pipeline stays: dirty keys, debounce, resolve, render, diff, atomic write
 **Model (core, still Shoko-free)**
 
 ```csharp
-record ImageInfo(string ImageId, ImageKind Kind, string? Language, double? Rating, int? Votes,
+record ImageInfo(string ImageId, ImageKind Kind, ArtSource Source, bool IsDefault, string? Language, double? Rating, int? Votes,
                  int? Width, int? Height, bool IsPreferred, bool IsLocal, ImageFormat Format);
 record ShowArtwork(IReadOnlyDictionary<ArtSlot, IReadOnlyList<ImageInfo>> Candidates);   // per show / season / episode / movie
 interface IImageSource { Stream? Open(string imageId); long? Size(string imageId); }  // plugin implements via Shoko
@@ -243,11 +254,12 @@ All new settings live in an `Artwork` group of the existing config class and app
 | --- | --- | --- | --- |
 | `artworkEnabled` | bool | false on upgrade, true on new install | Master switch for everything in this bible |
 | `artworkTargets` | set of `plex` / `jellyfin` / `kodi` | all three | Which servers' aliases to write (section 5) |
-| `slots` | set of slot names | all except `show.banner` | Section 4 table |
-| `respectShokoPreferred` | bool | true | The image marked preferred in Shoko wins |
+| `slots` | set of slot names | all | Section 4 table |
+| `artworkSource` | `shoko` / `tmdb` / `anidb` | shoko | Where images come from and who picks them (section 4) |
+| `artworkSourceFallback` | bool | true | Fill a slot the chosen source cannot fill from the other source (section 4) |
+| `respectShokoPreferred` | bool | true | The image marked preferred in Shoko wins, if the art source allows it |
 | `imageLanguages` | list of language codes | `en`, original, any | Language order for posters and logos |
 | `textlessBackdrops` | bool | true | Prefer images with no language for backdrops and thumbs |
-| `seasonPosterSource` | `tmdb` / `anidb` | tmdb | Section 4 |
 | `requestMissingImages` | bool | true | Ask Shoko to download a missing chosen image, once per entry per 24 h |
 | `dedupeWithHardlinks` | bool | true | Second episode-thumb alias as a hard link |
 | `artworkMaxBytesPerPass` | int (MB) | 200 | Copy budget per worker pass |
@@ -279,6 +291,9 @@ Each row becomes at least one test against `ArtworkSelector`, `ArtworkPlanner` o
 | Layout B or shared folder | Episode thumbs only (section 6) |
 | Movie not alone in its folder | No movie art; Info log once |
 | AniDB fallback show | `poster.*` from the AniDB picture only |
+| `artworkSource` switched (e.g. `shoko` → `anidb`) | Every show re-queued; slots whose chosen image changed are rewritten in place; others untouched |
+| `anidb` source, show has a backdrop on TMDB | Backdrop from TMDB with `artworkSourceFallback` on; slot empty with it off |
+| `shoko` source, user uploaded a poster in Shoko and set it preferred | That upload is written as `poster.*` |
 | Artwork turned off | Owned artwork stays on disk until *Purge artwork* (new scheduled action) or *Purge all*; text files unaffected |
 | Case-insensitive file system with an existing `Poster.JPG` | Treated as the same path; foreign unless in the ledger |
 | Read-only folder | Same as v1: log once, show marked failed, retry on next event |
@@ -315,7 +330,7 @@ The first gate is that every v1 golden file still matches byte for byte with art
 **Automated (CI)**
 
 - **v1 regression:** run the full v1 golden suite twice, with `artworkEnabled` false and true; both must match the existing expected files exactly.
-- **Selector tests:** preferred wins; language order; text-less backdrops; rating and size tie-breaks; ordinal last tie-break; non-local images ignored.
+- **Selector tests:** each `artworkSource` value on the same candidate set (`shoko` follows Shoko's preferred then default; `tmdb` and `anidb` drop other sources' images); fallback on and off for `anidb` backdrops and for `tmdb` with no TMDB link; preferred wins; language order; text-less backdrops; rating and size tie-breaks; ordinal last tie-break; non-local images ignored.
 - **Planner golden tests:** for each section 10 row and each `artworkTargets` combination, the exact set of artwork paths (no bytes) plus each one's `imageId` and `LinkTo`.
 - **Image diff tests** on the in-memory file system: steady state reads 0 bytes; preferred-image change rewrites one file; format change deletes the old extension; foreign file untouched; byte-identical foreign file adopted; stale slot kept; purge spares a user-replaced image.
 - **Budget test:** a show needing 500 MB with a 200 MB budget finishes in 3 passes and is correct after the last.
@@ -343,7 +358,7 @@ The same discipline as v1: each milestone's exit check passes before the next st
 1. **A0 — Spike (1 session + your time on the servers).** Resolve every *(verify)* in section 3 against `Shoko.Abstractions` 6.x source and append the answers to `docs/shoko-api-notes.md`. Then build a hand-made test show with every alias from section 5, and record what each server shows (acceptance A-T0). *Exit:* no "?" left in the naming matrix; the bible updated with any name that changed.
 2. **A1 — Core (1–2 sessions).** `ImageInfo`, `ArtSlot`, `ArtworkSelector`, `ArtworkPlanner`, `DesiredImage`, alias rules, `artworkTargets` filtering. *Exit:* selector and planner golden tests green; the v1 golden suite is untouched and green.
 3. **A2 — Image diff and ledger v2 (1–2 sessions).** Streaming copy with SHA-256, hard links with fallback, the stale rule, byte budget, schema migration, foreign/adopt rules, *Purge artwork*. *Exit:* image diff, budget and migration tests green.
-4. **A3 — Resolver images (1–2 sessions).** `IImageSource` over Shoko, candidate lists per entity, AniDB poster fallback, `seasonPosterSource`. The dry-run audit on the plugin page lists planned artwork per show. *Exit:* dry-run for the same 5 real series as v1 M3 matches by hand.
+4. **A3 — Resolver images (1–2 sessions).** `IImageSource` over Shoko, candidate lists per entity, the three art sources and their fallback, the show/season/episode entry rules. The dry-run audit on the plugin page lists planned artwork per show. *Exit:* dry-run for the same 5 real series as v1 M3 matches by hand.
 5. **A4 — Worker integration (1 session).** Image-change event (or the scheduled refresh), `DownloadImages` requests with the 24 h throttle, settings page group, dashboard counters. *Exit:* A-T1 to A-T6 pass.
 6. **A5 — Hardening and release (1–2 sessions).** A-T7 to A-T9, README additions from section 11, release notes (upgrade default off; no downgrade). *Exit:* all A-T and v1 T1–T11 pass on the NAS.
 7. **Later:** `nfoArtworkTags` if not done in A4; extrafanart and season backdrops; a fanart.tv source as a Shoko image contributor, which this pipeline would pick up unchanged.
@@ -366,8 +381,8 @@ The largest uncertainty is season poster naming in Plex; the A0 naming spike exi
 
 **Open questions for the owner**
 
-- Default `seasonPosterSource`: TMDB (consistent with the show) or AniDB (each cour's own key visual)?
-- Is `show.banner` worth defaulting on for Kodi users, given TMDB rarely has banners?
+*Decided 2026-12-02:* art source is a user choice of Shoko, TMDB or AniDB (`artworkSource`, section 4), replacing `seasonPosterSource`. `show.banner` defaults to on.
+
 - Should the Plex aliases be written when Plex is a target but the library uses the Plex NFO agent? It reads the same local names, so probably yes, but A-T0 should confirm.
 
 ## Sources
