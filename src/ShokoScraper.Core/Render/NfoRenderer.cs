@@ -41,13 +41,14 @@ public static class NfoRenderer
     public static IEnumerable<KeyValuePair<string, byte[]>> RenderShow(ShowPlan plan, RenderOptions options)
     {
         var seasonNames = options.SeasonNamesFromAnidb ? SeasonNames(plan.Folders.SelectMany(folder => folder.Files)) : new Dictionary<int, string>();
+        var seasonEntries = SeasonEntries(plan.Folders.SelectMany(folder => folder.Files));
         foreach (var folder in plan.Folders)
         {
             if (folder.IsShowRoot)
                 yield return new(Path.Combine(folder.Path, "tvshow.nfo"), TvShow(plan.Show, folder.CoveredFiles, seasonNames, options));
 
             if (folder.IsSeasonFolder && !folder.IsShared && folder.SingleSeason is { } season)
-                yield return new(Path.Combine(folder.Path, "season.nfo"), Season(season, folder.Files, seasonNames, options));
+                yield return new(Path.Combine(folder.Path, "season.nfo"), Season(season, seasonEntries, seasonNames, options));
 
             foreach (var file in folder.Files)
                 yield return new(Path.ChangeExtension(file.VideoPath, ".nfo"), Episode(file, options));
@@ -121,16 +122,31 @@ public static class NfoRenderer
             Close(xml, options);
         });
 
-    private static byte[] Season(int season, IReadOnlyList<FileIdentity> files, Dictionary<int, string> seasonNames, RenderOptions options)
+    /// <summary>
+    ///   The seasons that are exactly one AniDB entry, across the whole show: one entry fills the season and that entry
+    ///   fills no other season. Only such a season carries the entry's AniDB ID: a long-runner's TMDB seasons are
+    ///   parts of one entry, and a split cour's entries are halves of one season, so neither is "the" entry.
+    /// </summary>
+    private static Dictionary<int, AnidbEntryRef> SeasonEntries(IEnumerable<FileIdentity> files)
+    {
+        var pairs = files.SelectMany(file => file.Episodes.Select(episode => (episode.Season, file.AnidbEntry))).Distinct().ToList();
+        return pairs
+            .GroupBy(pair => pair.Season)
+            .Where(season => season.Select(pair => pair.AnidbEntry).Distinct().Count() == 1)
+            .Select(season => (Season: season.Key, Entry: season.First().AnidbEntry))
+            .Where(only => pairs.Where(pair => pair.AnidbEntry == only.Entry && (pair.Season > 0) == (only.Season > 0)).Select(pair => pair.Season).Distinct().Count() == 1)
+            .ToDictionary(only => only.Season, only => only.Entry);
+    }
+
+    private static byte[] Season(int season, Dictionary<int, AnidbEntryRef> seasonEntries, Dictionary<int, string> seasonNames, RenderOptions options)
         => Document(xml =>
         {
-            var entries = files.Select(file => file.AnidbEntry).Distinct().ToList();
             Open(xml, "season");
             Element(xml, "seasonnumber", TextClean.Number(season));
             if (seasonNames.TryGetValue(season, out var name))
                 Element(xml, "title", name);
-            if (entries.Count == 1)
-                UniqueIds(xml, ("anidb", Id(entries[0].AnimeId)));
+            if (seasonEntries.TryGetValue(season, out var entry))
+                UniqueIds(xml, ("anidb", Id(entry.AnimeId)));
 
             Close(xml, options);
         });

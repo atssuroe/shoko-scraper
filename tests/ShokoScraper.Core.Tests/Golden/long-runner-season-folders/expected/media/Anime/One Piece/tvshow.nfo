@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<tvshow>
+  <!-- managed-by: shoko-scraper v1 -->
+  <title>One Piece</title>
+  <year>1999</year>
+  <uniqueid type="tmdb" default="true">37854</uniqueid>
+  <uniqueid type="tvdb">81797</uniqueid>
+  <uniqueid type="anidb">69</uniqueid>
+</tvshow>
