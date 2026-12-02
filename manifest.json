@@ -20,6 +20,25 @@
   "is_meta": false,
   "releases": [
     {
+      "version": "1.3.1",
+      "tag": "v1.3.1",
+      "released_at": "2026-12-02T22:55:38.6044878Z",
+      "channel": "Stable",
+      "release_notes": "Shoko Scraper 1.3.1\r\n\r\nFixes\r\n- Artwork preview: a show\u0027s poster now comes from the TMDB show, never from an AniDB entry. Each AniDB entry is a season of the TMDB show, so its picture is that season\u0027s poster (when the entry is exactly one season; a split cour takes the earlier entry\u0027s). Shows with no TMDB link, and films, still use their AniDB picture.\r\n\r\nNo changes to the files the plugin writes.",
+      "is_meta": false,
+      "dependencies": [],
+      "archives": [
+        {
+          "runtime": "any",
+          "abstraction": "6.0.0",
+          "url": "https://github.com/atssuroe/shoko-scraper/releases/download/v1.3.1/ShokoScraper-v1.3.1-any.zip",
+          "checksum": "sha256:cdb9d4ca931b83d580591cb80c876d5916585089d8ed1757f3fad414cb1890fb",
+          "packed_size": 256327,
+          "unpacked_size": 736666
+        }
+      ]
+    },
+    {
       "version": "1.3.0",
       "tag": "v1.3.0",
       "released_at": "2026-12-02T22:38:33.7066941Z",
