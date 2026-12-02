@@ -13,6 +13,8 @@ inside the media server.
   overwrites or deletes files it wrote itself (they carry a `managed-by: shoko-scraper` marker and are recorded in a
   ledger). Anything else is left alone and reported.
 
+Planned: a choice of TMDB, absolute or AniDB episode numbering ([docs/numbering-modes-design.md](docs/numbering-modes-design.md)).
+
 The full design is in [docs/design-bible.md](docs/design-bible.md) (written under the working name
 *Shoko Sidecar Writer*), and what was learned about Shoko 6.0's plugin API is in
 [docs/shoko-api-notes.md](docs/shoko-api-notes.md).
