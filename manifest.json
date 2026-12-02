@@ -1,18 +1,43 @@
 {
   "$schema": "https://raw.githubusercontent.com/ShokoAnime/ShokoServer/refs/heads/master/Shoko.BuildTools/manifest.schema.json",
   "id": "6c617342-b380-453e-8d78-192777c55a74",
-  "type": "package",
   "name": "Shoko Scraper",
   "overview": "Writes .plexmatch and NFO sidecar files next to your anime, so Plex and Jellyfin match every file by TMDB ID without a virtual file system.",
+  "namespace": "shoko-scraper",
   "authors": "atssuroe",
   "repository_url": "https://github.com/atssuroe/shoko-scraper",
-  "namespace": "shoko-scraper",
   "tags": [
+    "service-registration",
+    "metadata-image-contributor",
     "plex",
     "jellyfin",
     "nfo",
     "plexmatch",
-    "tmdb"
+    "tmdb",
+    "hosted-service",
+    "filesystem"
   ],
-  "releases": []
+  "is_meta": false,
+  "releases": [
+    {
+      "version": "1.1.0",
+      "tag": "v1.1.0",
+      "released_at": "2026-12-02T20:27:31.3708009Z",
+      "channel": "Stable",
+      "release_notes": "Shoko Scraper 1.1.0, the first public release\r\n\r\nShoko Scraper writes Shoko\u0027s hash-verified identity for every anime file to sidecar files next to the media, so Plex and Jellyfin match by TMDB ID with no virtual file system and no plugin inside the media server. Needs Shoko Server 6.0 or later.\r\n\r\nSidecars\r\n\r\n.plexmatch for Plex and NFO files (tvshow.nfo, season.nfo, one per episode, movie.nfo) for Jellyfin and Plex\u0027s NFO agent.\r\nSeveral AniDB entries land in one TMDB show with TMDB\u0027s season and episode numbers, following the show\u0027s preferred TMDB ordering.\r\nEvent-driven: files are written a few seconds after Shoko matches, moves, renames or deletes something, and only when their content changed.\r\nSafe: it writes only .plexmatch and .nfo files inside Shoko\u0027s managed folders, and only overwrites or deletes files it wrote itself. Anything else is reported, never touched.\r\nIts own page under Settings, Plugins in Shoko\u0027s Web UI has the settings, a library dashboard, a dry-run audit per series, and Rebuild, Audit and Purge.\r\nNew in 1.1: fanart.tv images\r\n\r\nPaste your fanart.tv personal API key on the plugin page, and fanart.tv\u0027s images for TMDB shows and movies are added to Shoko, which downloads them. They appear in each series\u0027 Images tab.\r\nBanners by default. Logos, backgrounds and posters can be ticked too.\r\nThe key is sent only to fanart.tv, in request headers, and is never shown again by the plugin page or by Shoko\u0027s settings API.\r\nClick \u0022Fetch fanart.tv images\u0022 once after entering the key. New shows get theirs whenever Shoko refreshes their images.\r\nInstall: add https://raw.githubusercontent.com/atssuroe/shoko-scraper/metadata/manifest.json under Settings, Plugins, Repositories in Shoko, then install Shoko Scraper. Start with Dry run on and read \u0022First run\u0022 in the README.",
+      "is_meta": false,
+      "dependencies": [],
+      "archives": [
+        {
+          "runtime": "any",
+          "abstraction": "6.0.0",
+          "url": "https://github.com/atssuroe/shoko-scraper/releases/download/v1.1.0/ShokoScraper-v1.1.0-any.zip",
+          "checksum": "sha256:0ee7aaefa73e92625b4070142d0eabe2f5b496bfcd8b5e0c6471b4a7127ae88c",
+          "packed_size": 194445,
+          "unpacked_size": 534592
+        }
+      ]
+    }
+  ],
+  "type": "package"
 }
