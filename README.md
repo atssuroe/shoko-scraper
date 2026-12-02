@@ -149,7 +149,7 @@ Saving a setting that changes what is written re-renders every series.
 
 ## Releasing
 
-Publish a GitHub release with a tag like `v1.0.0` (a tag with a suffix such as `v1.1.0-beta.1` goes out on the
+Publish a GitHub release with a **version tag** like `v1.0.0` (other tags, such as `latest`, are refused) (a tag with a suffix such as `v1.1.0-beta.1` goes out on the
 Dev channel). The `release` workflow runs the tests, builds the zip with `shoko-build`, attaches it to the
 release, and records it in `manifest.json` on the `metadata` branch, which is what Shoko's plugin browser reads.
 

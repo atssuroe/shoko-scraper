@@ -23,6 +23,18 @@ jobs:
     permissions:
       contents: write
     steps:
+      # The version comes from the tag, so the tag must be one: v1.2.3, or
+      # v1.2.3-beta.1 for the Dev channel. Anything else stops here, before
+      # anything is built or published.
+      - name: Check the tag
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          if [[ ! "${TAG}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error title=Not a version tag::The release tag is '${TAG}'. Use a version tag such as v1.0.0 (or v1.1.0-beta.1 for a Dev release): delete this release and its tag, then publish a new release with a version tag."
+            exit 1
+          fi
+
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
