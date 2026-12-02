@@ -62,7 +62,8 @@ The plugin has its own page: *Settings → Plugins → Shoko Scraper* in the Web
 4. Untick **Dry run**, save, and click **Rebuild all**. A second **Rebuild all** should write nothing.
 
 To check a single series, use **Dry-run audit** on the same page: it shows every file it would write, with the
-exact content, for that series and every AniDB entry on the same TMDB show.
+exact content, for that series and every AniDB entry on the same TMDB show. Its *Artwork* section previews the images v2 will
+copy, following the *Artwork (preview)* settings; no image is written yet.
 
 ## fanart.tv banners (optional)
 
@@ -229,3 +230,4 @@ UPDATE_GOLDEN=1 dotnet test tests/ShokoScraper.Core.Tests
 | v2 F0/F1 — fanart.tv image contributor | **done** (F-T1 passed live) |
 | v2 A1 — Artwork core: image selector and planner | **done**: 21 planner golden cases, selector and v1-contract tests |
 | v2 A2 — Image diff and ledger v2 | **done**: copy, hard link, stale, budget, purge and migration tests |
+| v2 A3 — Shoko images and the audit's artwork preview | **built**; dry runs of 5 real series to check |
