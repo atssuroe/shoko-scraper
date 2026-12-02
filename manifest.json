@@ -20,6 +20,25 @@
   "is_meta": false,
   "releases": [
     {
+      "version": "1.1.2",
+      "tag": "v1.1.2",
+      "released_at": "2026-12-02T21:00:26.4143485Z",
+      "channel": "Stable",
+      "release_notes": "Shoko Scraper 1.1.2\r\n\r\nFixes\r\n- Shoko\u0027s API errored with \u0022An unhandled exception was thrown by the application\u0022 (RouteCreationException) on many requests while the plugin was installed. One of the plugin\u0027s routes used the reserved parameter name {action}, which broke Shoko\u0027s route table for the whole server. Update from 1.1.0 or 1.1.1.\r\n\r\nNo changes to the files the plugin writes or to its settings.",
+      "is_meta": false,
+      "dependencies": [],
+      "archives": [
+        {
+          "runtime": "any",
+          "abstraction": "6.0.0",
+          "url": "https://github.com/atssuroe/shoko-scraper/releases/download/v1.1.2/ShokoScraper-v1.1.2-any.zip",
+          "checksum": "sha256:6f490dc76a2dc52016ed40e13fa58f109f49901043ed5fcfdc9af242ea808cfe",
+          "packed_size": 195542,
+          "unpacked_size": 537559
+        }
+      ]
+    },
+    {
       "version": "1.1.1",
       "tag": "v1.1.1",
       "released_at": "2026-12-02T20:44:34.5918922Z",
