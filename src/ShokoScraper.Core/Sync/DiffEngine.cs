@@ -116,7 +116,8 @@ public static class DiffEngine
         }
 
         var desiredPaths = new HashSet<string>(desired.Keys, rules.Comparer);
-        foreach (var entry in ledger.EntriesFor(showKey))
+        // Images are the artwork diff's: they carry no marker, so this pass would wrongly disown them.
+        foreach (var entry in ledger.EntriesFor(showKey).Where(entry => entry.IsText))
         {
             if (!desiredPaths.Contains(entry.Path))
                 actions.Add(PlanRemoval(entry.Path, fileSystem));
@@ -125,9 +126,9 @@ public static class DiffEngine
         return new SyncPlan(showKey, Sorted(actions), anime);
     }
 
-    /// <summary>Plans deleting every owned file that still carries the marker, and emptying the ledger.</summary>
+    /// <summary>Plans deleting every owned text file that still carries the marker. Images: <see cref="ImageDiff.PlanPurge"/>.</summary>
     public static SyncPlan PlanPurge(Ledger ledger, IFileSystem fileSystem)
-        => new(null, Sorted([.. ledger.All().Select(entry => PlanRemoval(entry.Path, fileSystem))]));
+        => new(null, Sorted([.. ledger.All().Where(entry => entry.IsText).Select(entry => PlanRemoval(entry.Path, fileSystem))]));
 
     private static SyncAction PlanRemoval(string path, IFileSystem fileSystem)
     {

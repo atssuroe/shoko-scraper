@@ -78,6 +78,7 @@ public static class ArtworkPlanner
         private readonly Dictionary<string, DesiredImage> _images = new(rules.Comparer);
         private readonly List<SlotReport> _reports = [];
         private readonly List<string> _warnings = [];
+        private readonly List<string> _keepStems = [];
         private readonly Dictionary<ArtSlot, SlotChoice> _showChoices = [];
         private readonly Dictionary<int, SlotChoice> _seasonChoices = [];
         private bool _deferred;
@@ -94,7 +95,11 @@ public static class ArtworkPlanner
         }
 
         public ArtworkResult Result()
-            => new(showKey, [.. _images.Values.OrderBy(image => image.Path, StringComparer.Ordinal)], _reports, _warnings) { IsDeferred = _deferred };
+            => new(showKey, [.. _images.Values.OrderBy(image => image.Path, StringComparer.Ordinal)], _reports, _warnings)
+            {
+                IsDeferred = _deferred,
+                KeepStems = [.. _keepStems.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)],
+            };
 
         public void AddShow(ShowPlan plan)
         {
@@ -182,6 +187,9 @@ public static class ArtworkPlanner
         {
             if (choice.State != SlotState.Chosen || choice.Image is not { } image)
             {
+                // Waiting on a download: whatever the plugin already wrote for this slot stays.
+                if (choice.State == SlotState.NotLocal && choice.Missing is { } missing)
+                    _keepStems.AddRange(paths(missing).Select(path => Path.ChangeExtension(path, null)));
                 _reports.Add(new SlotReport(slot, subject, choice, []));
                 return;
             }

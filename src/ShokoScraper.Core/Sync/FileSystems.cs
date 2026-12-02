@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using ShokoScraper.Core.Layout;
 
 namespace ShokoScraper.Core.Sync;
@@ -29,6 +30,21 @@ public interface IFileSystem
 
     /// <summary>Sets Unix permission bits; does nothing where they do not exist.</summary>
     void SetUnixFileMode(string path, UnixFileMode mode);
+
+    /// <summary>A file's length in bytes. Reads no content.</summary>
+    long GetLength(string path);
+
+    /// <summary>Opens a file for streaming reads.</summary>
+    Stream OpenRead(string path);
+
+    /// <summary>Creates or replaces a file for streaming writes; flushed to disk when the stream is disposed.</summary>
+    Stream Create(string path);
+
+    /// <summary>
+    ///   Makes <paramref name="link"/> a hard link to <paramref name="existing"/>. False when the file system cannot
+    ///   (SMB, some FUSE mounts, another device, Windows without NTFS); the caller then copies instead.
+    /// </summary>
+    bool TryCreateHardLink(string existing, string link);
 }
 
 /// <summary>The real file system.</summary>
@@ -63,6 +79,50 @@ public sealed class PhysicalFileSystem : IFileSystem
         if (!OperatingSystem.IsWindows())
             File.SetUnixFileMode(path, mode);
     }
+
+    /// <inheritdoc />
+    public long GetLength(string path) => new FileInfo(path).Length;
+
+    /// <inheritdoc />
+    public Stream OpenRead(string path) => new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, FileOptions.SequentialScan);
+
+    /// <inheritdoc />
+    public Stream Create(string path) => new FlushingFileStream(path);
+
+    /// <inheritdoc />
+    public bool TryCreateHardLink(string existing, string link)
+    {
+        try
+        {
+            return OperatingSystem.IsWindows()
+                ? NativeLinks.CreateHardLinkW(link, existing, IntPtr.Zero)
+                : NativeLinks.link(existing, link) == 0;
+        }
+        catch (Exception exception) when (exception is DllNotFoundException or EntryPointNotFoundException)
+        {
+            return false;
+        }
+    }
+
+    private sealed class FlushingFileStream(string path) : FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None, 81920)
+    {
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+                Flush(flushToDisk: true);
+            base.Dispose(disposing);
+        }
+    }
+
+    private static class NativeLinks
+    {
+        [DllImport("libc", SetLastError = true, CharSet = CharSet.Ansi, BestFitMapping = false, ThrowOnUnmappableChar = true)]
+        internal static extern int link(string oldpath, string newpath);
+
+        [DllImport("kernel32", SetLastError = true, CharSet = CharSet.Unicode)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static extern bool CreateHardLinkW(string lpFileName, string lpExistingFileName, IntPtr lpSecurityAttributes);
+    }
 }
 
 /// <summary>A file system held in memory, for tests. Records every mutating call in <see cref="Operations"/>.</summary>
@@ -71,6 +131,7 @@ public sealed class InMemoryFileSystem(PathRules rules) : IFileSystem
     private readonly Dictionary<string, byte[]> _files = new(rules.Comparer);
     private readonly HashSet<string> _folders = new(rules.Comparer);
     private readonly HashSet<string> _readOnlyFolders = new(rules.Comparer);
+    private readonly HashSet<string> _noLinkFolders = new(rules.Comparer);
 
     /// <summary>Mutating calls, in order, as <c>"write path"</c>, <c>"replace a -> b"</c>, <c>"delete path"</c>.</summary>
     public List<string> Operations { get; } = [];
@@ -78,8 +139,22 @@ public sealed class InMemoryFileSystem(PathRules rules) : IFileSystem
     /// <summary>Unix modes set per path.</summary>
     public Dictionary<string, UnixFileMode> Modes { get; } = new(rules.Comparer);
 
-    /// <summary>Every file, by path.</summary>
+    /// <summary>Every file, by path. Hard-linked paths share one array.</summary>
     public IReadOnlyDictionary<string, byte[]> Files => _files;
+
+    /// <summary>Bytes read through <see cref="ReadAllBytes"/> and <see cref="OpenRead"/>, to prove a pass read nothing.</summary>
+    public long BytesRead { get; private set; }
+
+    /// <summary>Whether two paths are hard links to one file.</summary>
+    public bool AreLinked(string a, string b)
+        => _files.TryGetValue(a, out var first) && _files.TryGetValue(b, out var second) && ReferenceEquals(first, second);
+
+    /// <summary>Makes hard links into a folder fail, like an SMB share.</summary>
+    public InMemoryFileSystem DisableHardLinks(string folder)
+    {
+        _noLinkFolders.Add(PathRules.Normalize(folder));
+        return this;
+    }
 
     /// <summary>Adds a folder (and its parents).</summary>
     public InMemoryFileSystem AddFolder(string path)
@@ -113,7 +188,11 @@ public sealed class InMemoryFileSystem(PathRules rules) : IFileSystem
 
     /// <inheritdoc />
     public byte[] ReadAllBytes(string path)
-        => _files.TryGetValue(path, out var content) ? content.ToArray() : throw new FileNotFoundException("No such file.", path);
+    {
+        var content = _files.TryGetValue(path, out var found) ? found : throw new FileNotFoundException("No such file.", path);
+        BytesRead += content.Length;
+        return content.ToArray();
+    }
 
     /// <inheritdoc />
     public void WriteAllBytes(string path, byte[] content)
@@ -144,6 +223,51 @@ public sealed class InMemoryFileSystem(PathRules rules) : IFileSystem
 
     /// <inheritdoc />
     public void SetUnixFileMode(string path, UnixFileMode mode) => Modes[path] = mode;
+
+    /// <inheritdoc />
+    public long GetLength(string path)
+        => _files.TryGetValue(path, out var content) ? content.Length : throw new FileNotFoundException("No such file.", path);
+
+    /// <inheritdoc />
+    public Stream OpenRead(string path) => new MemoryStream(ReadAllBytes(path), writable: false);
+
+    /// <inheritdoc />
+    public Stream Create(string path)
+    {
+        EnsureWritable(path);
+        return new CommitStream(bytes =>
+        {
+            Operations.Add("write " + path);
+            _files[path] = bytes;
+        });
+    }
+
+    /// <inheritdoc />
+    public bool TryCreateHardLink(string existing, string link)
+    {
+        EnsureWritable(link);
+        if (_noLinkFolders.Contains(PathRules.FolderOf(link)) || !_files.TryGetValue(existing, out var content) || _files.ContainsKey(link))
+            return false;
+        Operations.Add($"link {existing} -> {link}");
+        _files[link] = content;
+        return true;
+    }
+
+    private sealed class CommitStream(Action<byte[]> commit) : MemoryStream
+    {
+        private bool _committed;
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing && !_committed)
+            {
+                _committed = true;
+                commit(ToArray());
+            }
+
+            base.Dispose(disposing);
+        }
+    }
 
     private void EnsureWritable(string path)
     {

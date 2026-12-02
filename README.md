@@ -228,3 +228,4 @@ UPDATE_GOLDEN=1 dotnet test tests/ShokoScraper.Core.Tests
 | v2 A0 — Artwork API and naming spike ([artwork bible](docs/artwork-design-bible.md)) | API half **done** (notes section 7); naming check A-T0 on the servers to go |
 | v2 F0/F1 — fanart.tv image contributor | **done** (F-T1 passed live) |
 | v2 A1 — Artwork core: image selector and planner | **done**: 21 planner golden cases, selector and v1-contract tests |
+| v2 A2 — Image diff and ledger v2 | **done**: copy, hard link, stale, budget, purge and migration tests |

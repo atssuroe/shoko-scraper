@@ -62,7 +62,7 @@ public enum ImageFormat
 /// <param name="IsDefault">Shoko's default image of that type for the entity.</param>
 /// <param name="IsLocal">Shoko has the bytes on disk.</param>
 /// <param name="IsEnabled">Not disabled in Shoko.</param>
-/// <param name="Size">Size of the local copy in bytes, when local.</param>
+/// <param name="Size">Size of the local copy in bytes, when local: the length of Shoko's file, exactly. The image diff compares it with the ledger to skip unchanged images without reading them.</param>
 public sealed record ImageInfo(
     string ImageId,
     ImageKind Kind,
@@ -252,4 +252,10 @@ public sealed record ArtworkResult(string ShowKey, IReadOnlyList<DesiredImage> I
 {
     /// <summary>The show holds a pending file: nothing was planned, and the caller must neither write nor delete.</summary>
     public bool IsDeferred { get; init; }
+
+    /// <summary>
+    ///   Paths without extension (<c>/show/poster</c>) of slots whose image Shoko has not downloaded yet. An owned file
+    ///   with one of these stems is kept as it is, whatever its extension: stale beats missing (section 8).
+    /// </summary>
+    public IReadOnlyList<string> KeepStems { get; init; } = [];
 }

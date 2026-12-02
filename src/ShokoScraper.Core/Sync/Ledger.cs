@@ -9,6 +9,19 @@ using ShokoScraper.Core.Layout;
 
 namespace ShokoScraper.Core.Sync;
 
+/// <summary>What kind of file a ledger entry records (artwork bible section 8, "Ledger v2").</summary>
+public enum LedgerEntryKind
+{
+    /// <summary>A <c>.plexmatch</c> or NFO file, owned by its marker and hash (v1).</summary>
+    Text,
+
+    /// <summary>An image copied from Shoko, owned by its size and hash (it carries no marker).</summary>
+    Image,
+
+    /// <summary>A hard link to another owned image.</summary>
+    Link,
+}
+
 /// <summary>One file the plugin wrote.</summary>
 /// <param name="Path">Absolute path.</param>
 /// <param name="ShowKey">The show it was written for.</param>
@@ -18,10 +31,29 @@ namespace ShokoScraper.Core.Sync;
 ///   The AniDB entries the show was made of when this was written, sorted. When an entry later moves to another show,
 ///   this is how its old show's files are found and re-rendered, even across restarts.
 /// </param>
-public sealed record LedgerEntry(string Path, string ShowKey, string Hash, DateTimeOffset WrittenAt, IReadOnlyList<int>? AnidbAnimeIds = null)
+/// <param name="Kind">What was written; null (as every v1 entry reads) means text.</param>
+/// <param name="ImageId">For an image or link: the Shoko image it is a copy of.</param>
+/// <param name="Size">For an image or link: its length in bytes, checked instead of reading it.</param>
+public sealed record LedgerEntry(
+    string Path,
+    string ShowKey,
+    string Hash,
+    DateTimeOffset WrittenAt,
+    IReadOnlyList<int>? AnidbAnimeIds = null,
+    LedgerEntryKind? Kind = null,
+    string? ImageId = null,
+    long? Size = null)
 {
     /// <summary>Whether the entry was written for this AniDB entry.</summary>
     public bool Covers(int anidbAnimeId) => AnidbAnimeIds?.Contains(anidbAnimeId) == true;
+
+    /// <summary>A <c>.plexmatch</c> or NFO file.</summary>
+    [JsonIgnore]
+    public bool IsText => Kind is null or LedgerEntryKind.Text;
+
+    /// <summary>An image or a hard link to one.</summary>
+    [JsonIgnore]
+    public bool IsImage => Kind is LedgerEntryKind.Image or LedgerEntryKind.Link;
 }
 
 /// <summary>
@@ -30,13 +62,20 @@ public sealed record LedgerEntry(string Path, string ShowKey, string Hash, DateT
 /// </summary>
 public sealed class Ledger
 {
-    private const int FormatVersion = 1;
+    /// <summary>
+    ///   Version 1 holds text entries only; version 2 adds images (artwork bible section 8). A ledger is saved as
+    ///   version 1 while it holds no image, so going back to a v1 build stays possible until artwork is written.
+    /// </summary>
+    private const int TextOnlyVersion = 1;
+
+    private const int ImageVersion = 2;
 
     private static readonly JsonSerializerOptions Json = new()
     {
         WriteIndented = true,
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) },
     };
 
     private readonly Dictionary<string, LedgerEntry> _entries;
@@ -116,8 +155,8 @@ public sealed class Ledger
 
         var document = JsonSerializer.Deserialize<LedgerDocument>(fileSystem.ReadAllBytes(file), Json)
             ?? throw new InvalidOperationException($"Ledger '{file}' is empty.");
-        if (document.Version != FormatVersion)
-            throw new InvalidOperationException($"Ledger '{file}' has version {document.Version}; this build reads {FormatVersion}.");
+        if (document.Version is < TextOnlyVersion or > ImageVersion)
+            throw new InvalidOperationException($"Ledger '{file}' has version {document.Version}; this build reads {TextOnlyVersion} and {ImageVersion}.");
         foreach (var entry in document.Entries)
             ledger._entries[entry.Path] = entry;
         return ledger;
@@ -126,7 +165,9 @@ public sealed class Ledger
     /// <summary>Saves the ledger atomically. Output is sorted, so an unchanged ledger saves identical bytes.</summary>
     public void Save(IFileSystem fileSystem, string file)
     {
-        var bytes = JsonSerializer.SerializeToUtf8Bytes(new LedgerDocument(FormatVersion, All()), Json);
+        var entries = All();
+        var version = entries.Any(entry => !entry.IsText) ? ImageVersion : TextOnlyVersion;
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(new LedgerDocument(version, entries), Json);
         AtomicFileWriter.Write(fileSystem, file, bytes);
     }
 
