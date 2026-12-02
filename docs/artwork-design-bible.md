@@ -11,14 +11,14 @@ This bible extends the v1 design bible and `docs/shoko-api-notes.md`; anything n
 **Goals**
 
 - **A1 — Local artwork for three servers.** Poster, backdrop, logo and banner per show; poster per season; thumbnail per episode; poster, backdrop and logo per movie. One file set that Plex, Jellyfin and Kodi each pick up with built-in local-asset support.
-- **A2 — Shoko is the source of truth.** Images come from Shoko's own image store, honouring the image the user marked *preferred* in Shoko. The plugin never calls TMDB, AniDB or any other site itself.
+- **A2 — Shoko is the source of truth.** Images come from Shoko's own image store, honouring the image the user marked *preferred* in Shoko. The plugin never calls TMDB or AniDB itself. Its one outside service is the opt-in fanart.tv contributor (section 15), which hands fanart.tv's images to Shoko like any other source; Shoko downloads and stores them.
 - **A3 — Same pipeline, same guarantees.** Artwork goes through v1's dirty-key queue, layout planner, diff engine and ledger: event-driven, debounced, atomic, idempotent, never touches a file it does not own.
 - **A4 — Cheap at rest.** A steady-state pass reads no image bytes: it compares image identities and file sizes from the ledger, and copies only when the chosen image changed.
 
 **Non-goals**
 
 - No image editing: no resizing, re-encoding, cropping or text overlay. Bytes are copied as Shoko stored them.
-- No new image sources (fanart.tv and similar). A later version could add one as a Shoko image contributor, which this pipeline would then pick up for free.
+- No image sources beyond Shoko's own and fanart.tv (section 15).
 - No theme music, character/actor images, disc art or extrafanart sets in v2.0.
 
 **The v1 contract v2 must keep** (each is a regression test, section 12)
@@ -111,7 +111,7 @@ Each show, season, episode and movie has a fixed set of **slots**; each slot get
 2. `shoko` only: Shoko's **default** image for that type (`GetDefaultImageForType`), if available locally.
 3. Otherwise, among locally available, enabled candidates: prefer languages in this order: the configured `imageLanguages` (default `en`, then the show's original language, then any). For `Backdrop` and episode thumbs, **text-less images** (no language) come first, since text on a backdrop clashes with the server's own title.
 4. Then highest `Rating`, then most `RatingVotes`, then largest `Width × Height`, then the image ID in ordinal order (a stable tie-break, so output never flips between passes).
-5. No local candidate: the source fallback above, then the slot is **empty** (section 8 says what happens to an existing file).
+5. No local candidate: the source fallback above, then fanart.tv images (section 15) for the types it contributes, then the slot is **empty** (section 8 says what happens to an existing file).
 
 The rule is a pure function in the core (`ArtworkSelector`), fed plain `ImageInfo` records (each carrying its source and its preferred and default flags) by the resolver, and unit-tested without Shoko.
 
@@ -148,6 +148,7 @@ Show and movie art uses names all three servers share (`poster`, `fanart`, `clea
 - Formats: only `jpg` (from JPEG) and `png` (from PNG). Anything else (WebP, SVG logos) is skipped with a log line and the slot is empty; v2 never re-encodes. A logo is always `.png`, so a non-PNG logo is skipped.
 - When the chosen image's format changes (`poster.jpg` → `poster.png`), the old owned file is deleted in the same pass, so two posters never coexist.
 - `artworkTargets` filters aliases: Plex adds `SeasonNN.*` and `<video name>.*`; Jellyfin and Kodi add `<video name>-thumb.*`. Shared names are always written when any target is selected.
+- **Plex NFO agent** (`plexAgent = nfo`, owner decision 2026-12-02): the Plex aliases (`SeasonNN.*`, `<video name>.*`) are not written, even with Plex a target. The plugin cannot see which agent a Plex library uses, so the user says so in this setting.
 - With `dedupeWithHardlinks` on, the second episode-thumb alias is a **hard link** to the first (same folder, same file system), so it costs no disk space. If linking fails (SMB, some FUSE mounts), it falls back to a copy and logs once per managed folder.
 
 ## 6. Placement across layouts
@@ -254,6 +255,8 @@ All new settings live in an `Artwork` group of the existing config class and app
 | --- | --- | --- | --- |
 | `artworkEnabled` | bool | false on upgrade, true on new install | Master switch for everything in this bible |
 | `artworkTargets` | set of `plex` / `jellyfin` / `kodi` | all three | Which servers' aliases to write (section 5) |
+| `plexAgent` | `series` / `nfo` | series | `nfo`: the Plex libraries use the Plex NFO agent, so no Plex aliases are written (section 5) |
+| `fanartEnabled`, `fanartApiKey`, `fanartPersonalKey`, `fanartTypes` | | off, empty, empty, banners | The fanart.tv contributor (section 15) |
 | `slots` | set of slot names | all | Section 4 table |
 | `artworkSource` | `shoko` / `tmdb` / `anidb` | shoko | Where images come from and who picks them (section 4) |
 | `artworkSourceFallback` | bool | true | Fill a slot the chosen source cannot fill from the other source (section 4) |
@@ -306,7 +309,7 @@ Each server needs at most one switch flipped, and one thing turned off so it doe
 
 - Library → Advanced (Plex Series and Plex Movie agents): **Use local assets: on**.
 - Plex keeps a poster a user picked by hand. Shows that already have a selected poster need *Refresh Metadata* once (or a poster re-pick) to switch to the local file. After that, new shows take local art on first scan.
-- With the Plex NFO agent instead of `.plexmatch`, keep Plex Local Media in the agent chain so local images are read.
+- With the Plex NFO agent instead of `.plexmatch`, set `plexAgent` to `nfo` (no Plex aliases are written) and keep Plex Local Media in the agent chain so local images are read.
 
 **Jellyfin**
 
@@ -361,7 +364,9 @@ The same discipline as v1: each milestone's exit check passes before the next st
 4. **A3 — Resolver images (1–2 sessions).** `IImageSource` over Shoko, candidate lists per entity, the three art sources and their fallback, the show/season/episode entry rules. The dry-run audit on the plugin page lists planned artwork per show. *Exit:* dry-run for the same 5 real series as v1 M3 matches by hand.
 5. **A4 — Worker integration (1 session).** Image-change event (or the scheduled refresh), `DownloadImages` requests with the 24 h throttle, settings page group, dashboard counters. *Exit:* A-T1 to A-T6 pass.
 6. **A5 — Hardening and release (1–2 sessions).** A-T7 to A-T9, README additions from section 11, release notes (upgrade default off; no downgrade). *Exit:* all A-T and v1 T1–T11 pass on the NAS.
-7. **Later:** `nfoArtworkTags` if not done in A4; extrafanart and season backdrops; a fanart.tv source as a Shoko image contributor, which this pipeline would pick up unchanged.
+7. **F0 — fanart.tv spike (part of a session).** Resolve the section 15 *(verify)* items from fanart.tv's API docs and one call with a real key. *Exit:* the endpoint, key rules and JSON shape recorded in `docs/shoko-api-notes.md`.
+8. **F1 — fanart.tv contributor (1 session).** Section 15, with its tests. It does not depend on A1–A4: banners show up in Shoko's own Images tab as soon as it ships, so it can go out in a v1.x release before artwork files are written. *Exit:* F-T1 and F-T2 pass.
+9. **Later:** `nfoArtworkTags` if not done in A4; extrafanart and season backdrops; fanart.tv season art once its season numbering can be mapped (section 15).
 
 ## 14. Risks and open questions
 
@@ -377,13 +382,55 @@ The largest uncertainty is season poster naming in Plex; the A0 naming spike exi
 | No image-change event in 6.x | Preferred-image changes land late | Daily identity-only refresh action (cheap) plus a manual *Refresh artwork* button |
 | Disk use on large libraries | Hundreds of MB to a few GB | Off on upgrade; slot toggles; hard links; size shown on dashboard |
 | First enable floods the NAS and media-server rescans | Slow library for a while | 200 MB per-pass budget, concurrency 1 |
-| Image licensing | TMDB and AniDB images are for personal use | Copies stay in the user's own library; nothing is published; README note |
+| fanart.tv key or API changes | Banners stop arriving | Failures logged once per day with the HTTP status; already-downloaded images stay; F0 pins the API |
+| Anime with no TVDB ID on its TMDB show | No fanart.tv art for that show (its TV lookup is by TVDB ID, to verify) | Dashboard counts shows skipped for this; movies use the TMDB ID |
+| Image licensing | TMDB, AniDB and fanart.tv images are for personal use | Copies stay in the user's own library; nothing is published; README note |
 
 **Open questions for the owner**
 
-*Decided 2026-12-02:* art source is a user choice of Shoko, TMDB or AniDB (`artworkSource`, section 4), replacing `seasonPosterSource`. `show.banner` defaults to on.
+*Decided 2026-12-02:* art source is a user choice of Shoko, TMDB or AniDB (`artworkSource`, section 4), replacing `seasonPosterSource`. `show.banner` defaults to on. fanart.tv is added as an opt-in banner source with the user's own key (section 15). With the Plex NFO agent no Plex aliases are written (`plexAgent`).
 
-- Should the Plex aliases be written when Plex is a target but the library uses the Plex NFO agent? It reads the same local names, so probably yes, but A-T0 should confirm.
+No open questions remain.
+
+
+## 15. fanart.tv image contributor (owner decision 2026-12-02)
+
+TMDB has few banners, so the plugin can fetch them from fanart.tv. Each user supplies their own fanart.tv key. The plugin does not download fanart.tv images itself: it registers as a **Shoko image contributor** (`IMetadataImageContributor`, Shoko 6.0), tells Shoko which fanart.tv images exist, and Shoko downloads them with its own jobs, settings and rate limits. They then sit in Shoko's image store beside TMDB's and AniDB's, show up in Shoko's Images tab (where *Set As Preferred* works on them too), and reach the media folders through the normal artwork pipeline.
+
+**How it plugs into Shoko** (confirmed against `Shoko.Abstractions` 6.0.0)
+
+- A source of the plugin's own, registered from a static constructor touched in `RegisterServices`: `MetadataSource.Register("fanart.tv", "fanart-tv", ["fanart", "fanarttv"], isLocal: false, "Artwork from fanart.tv")`.
+- A default template URL, registered on every start: `IImageManager.RegisterTemplateUrl(source, "https://assets.fanart.tv/fanart/{0}")` *(verify the asset host)*. Each image's `ResourceID` is the rest of its URL (for example `tv/<id>/tvbanner/<file>.jpg`), stable and at most 128 characters.
+- `Scope`: TMDB series and TMDB movies. Each pair can be switched off in Shoko's settings by the admin. `MaxConcurrentJobs`: 1.
+- `GetImages(entity)`: for a TMDB show, read its TVDB ID from its cross-source IDs and call fanart.tv's TV endpoint; for a TMDB movie, call the movie endpoint with the TMDB ID. Map each returned image to an `ImageCandidate` (`ImageType`, `LanguageCode` from `lang`, `RatingVotes` from `likes`, width and height from the type's fixed size). Return every image of the enabled types, as the contract asks. Return **null** (leave already-linked images alone) when there is no key, no TVDB ID, or the call failed; return an empty list only when fanart.tv answers that it has nothing.
+
+**Type mapping** (`fanartTypes`, default banners only)
+
+| fanart.tv type | Shoko `ImageEntityType` | Default |
+| --- | --- | --- |
+| `tvbanner`, `moviebanner` | `Banner` | on |
+| `hdtvlogo`, `hdmovielogo` | `Logo` | off |
+| `showbackground`, `moviebackground` | `Backdrop` | off |
+| `tvposter`, `movieposter` | `Primary` | off |
+| season types (`seasonposter`, `seasonbanner`, `seasonthumb`) | — | not offered: fanart.tv numbers seasons as TheTVDB does, which often differs from TMDB for anime |
+
+**Where fanart.tv images rank.** Under `artworkSource = shoko` they are part of Shoko's pool and follow Shoko's preferred and default rules. Under `tmdb` and `anidb` they are a last fallback, after the other source (section 4, step 5), so a TMDB banner still wins over a fanart.tv banner. A fanart.tv image marked preferred in Shoko wins under every source.
+
+**Keys**
+
+- fanart.tv uses a project key (`api_key`) and a personal key (`client_key`); a personal key shortens the delay before new images are served. *(verify)* whether a personal key alone is accepted as `api_key`. If it is, the page shows one field; if not, the user enters both (fanart.tv gives either kind to registered users).
+- The keys live in the plugin's settings file like other settings, but they are **write-only on the plugin page**: the settings API returns only whether a key is set, never its value, and keys are never logged or written into audit reports. They are sent only to fanart.tv, in a request header *(verify that headers are accepted; otherwise in the query string, which is then redacted from every log line)*.
+- No key, or `fanartEnabled` off: the contributor stays registered (Shoko registers contributors at start-up) but returns null and makes no calls.
+
+**Load.** fanart.tv is called once per TMDB show or movie whenever Shoko refreshes that entry's images, not on every plugin pass. Responses are cached in memory for 24 h per ID, a 401 or 403 is logged once a day ("fanart.tv refused the key"), and a 429 backs off for an hour.
+
+**Tests and acceptance**
+
+- Unit tests on recorded JSON (no network in CI): type mapping, `fanartTypes` filtering, `likes` → votes, no TVDB ID → null, HTTP errors → null, an empty answer → empty list, `ResourceID` within 128 characters, and the key absent from every log line and API response.
+- **F-T1:** enter a key, refresh one show's images in Shoko: its fanart.tv banner appears in Shoko's Images tab, then as `banner.jpg` in the show folder.
+- **F-T2:** remove the key: no calls to fanart.tv, already-downloaded banners stay.
+
+**To verify in F0** (fanart.tv's docs could not be reached from the build environment on 2026-12-02): the current API version and base URL (`https://webservice.fanart.tv/v3` was the v3 address); the TV endpoint's ID (TheTVDB) and the movie endpoint's (TMDB or IMDb); the key rules above; the JSON field names (`id`, `url`, `lang`, `likes`, `season`); the asset URL format; the banner size (1000 × 185 expected); and any usage limits.
 
 ## Sources
 
@@ -395,4 +442,5 @@ The largest uncertainty is season poster naming in Plex; the A0 naming spike exi
 - [Plex forum: art only one folder above the media](https://forums.plex.tv/t/bug-plex-cannot-find-tv-posters-backgrounds-etc-unless-they-are-only-1-level-up-from-media-files/826399)
 - [Jellyfin: shows (image names)](https://jellyfin.org/docs/general/server/media/shows) and [movies](https://jellyfin.org/docs/general/server/media/movies)
 - [Jellyfin forum: season posters saved as season01-poster in the series folder](https://forum.jellyfin.org/t-solved-choose-which-images-to-save-locally?pid=40401)
+- [fanart.tv: what personal API keys are](https://medium.com/fanart-tv/what-are-fanart-tv-personal-api-keys-472f60222856) (api.fanart.tv itself still to read in F0)
 - [Kodi wiki: season artwork](https://kodi.wiki/view/Artwork/Season), [artwork types](https://kodi.wiki/view/Artwork_types)
