@@ -75,6 +75,11 @@ set one as preferred.
    by the plugin page or by Shoko's own settings API.
 3. Click **Fetch fanart.tv images** once. New shows get theirs whenever Shoko refreshes their images.
 
+Shoko 6.0's own *Images* tab has no Banners view, so the plugin page has one: search a series, click **Images**,
+and pick a tab (Banners, Posters, Backdrops, Logos, Discs). **Set as preferred** there does what Shoko's *Set As
+Preferred* does, and v2 will follow that choice when it writes `banner.jpg`. An image Shoko has not downloaded yet has a
+**Download** button.
+
 Banners only by default; logos, backgrounds and posters can be ticked too. fanart.tv shows a new image to personal
 keys after 2 days. The images go through Shoko's image settings for the *fanart.tv* source (banners are on by
 default). Writing them into the media folders comes with v2.

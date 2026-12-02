@@ -36,6 +36,7 @@ public partial class ShokoScraperPlugin : IPlugin<ShokoScraperConfig>, IPluginSe
         serviceCollection.AddSingleton<IdentityResolver>();
         serviceCollection.AddSingleton<ShowCollector>();
         serviceCollection.AddSingleton<AuditService>();
+        serviceCollection.AddSingleton<ShokoScraper.Plugin.Web.ImageBrowser>();
 
         serviceCollection.AddSingleton<ISidecarSettings, ProviderSettings>();
         serviceCollection.AddSingleton<ShokoScraper.Core.Sync.IFileSystem, ShokoScraper.Core.Sync.PhysicalFileSystem>();

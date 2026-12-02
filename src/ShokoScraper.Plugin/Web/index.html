@@ -68,6 +68,21 @@
   details { margin-top: 8px; }
   details summary { cursor: pointer; font-weight: 600; }
   details ul { margin: 6px 0 0; padding-left: 18px; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 4px; }
+  .tabs button[aria-selected=true] { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  .gallery { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); margin-top: 8px; }
+  .gallery.wide { grid-template-columns: 1fr; }
+  .tile { border: 1px solid var(--border); border-radius: 6px; padding: 8px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .tile.preferred { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .tile .pic { background: var(--code); border-radius: 4px; display: flex; align-items: center; justify-content: center; min-height: 60px; overflow: hidden; }
+  .tile .pic img { display: block; max-width: 100%; max-height: 320px; height: auto; }
+  .tile .pic span { color: var(--muted); font-size: 12px; padding: 16px 8px; text-align: center; }
+  .tile .meta { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+  .tile .badges { display: flex; gap: 6px; flex-wrap: wrap; font-size: 11px; }
+  .tile .badges span { border: 1px solid var(--border); border-radius: 999px; padding: 1px 8px; }
+  .tile .badges .on { border-color: var(--accent); color: var(--accent); }
+  .tile .buttons { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tile .buttons button { padding: 4px 10px; font-size: 13px; }
   @media (max-width: 560px) { label, .row { flex-wrap: wrap; } select { min-width: 0; width: 100%; } }
 </style>
 </head>
@@ -111,7 +126,7 @@
 
   <section>
     <h2>Dry-run audit</h2>
-    <p class="lead">Pick a series to see every file the plugin would write for it and its whole TMDB show. Nothing is written.</p>
+    <p class="lead">Pick a series to see every file the plugin would write for it and its whole TMDB show (nothing is written), or to see and choose its images, including the banners Shoko's own Images tab does not show.</p>
     <div class="search">
       <input id="series-search" type="search" placeholder="Search series by title or AniDB ID" autocomplete="off">
       <button id="series-go">Search</button>
@@ -124,6 +139,14 @@
       <span class="hint" id="report-path"></span>
     </div>
     <pre class="report" id="report" hidden></pre>
+  </section>
+
+  <section id="images-section" hidden>
+    <h2>Images</h2>
+    <p class="lead" id="images-lead"></p>
+    <div class="tabs" id="image-tabs" role="tablist"></div>
+    <div class="status" id="images-status"></div>
+    <div class="gallery" id="gallery"></div>
   </section>
 
   <section>
@@ -195,7 +218,14 @@ async function searchSeries() {
       const run = document.createElement("button");
       run.textContent = "Run audit";
       run.addEventListener("click", () => runAudit(series, run));
-      item.append(info, run);
+      const pics = document.createElement("button");
+      pics.textContent = "Images";
+      pics.addEventListener("click", () => openImages(series));
+      const buttons = document.createElement("span");
+      buttons.className = "buttons";
+      buttons.style.display = "flex"; buttons.style.gap = "6px";
+      buttons.append(run, pics);
+      item.append(info, buttons);
       list.append(item);
     }
   } catch (error) {
@@ -235,6 +265,150 @@ $("download-report").addEventListener("click", () => {
   link.click();
   URL.revokeObjectURL(link.href);
 });
+
+// ---- Images ---------------------------------------------------------------
+
+let imageSeries = null;
+let imageData = null;
+let imageTab = "banner";
+let objectUrls = [];
+const SOURCE_NAMES = { "fanart-tv": "fanart.tv", tmdb: "TMDB", anidb: "AniDB", user: "Uploaded" };
+const sourceName = value => SOURCE_NAMES[value] || value;
+
+function forgetThumbnails() {
+  for (const url of objectUrls) URL.revokeObjectURL(url);
+  objectUrls = [];
+}
+
+// <img> cannot send the API key header, so thumbnails are fetched and shown from memory.
+async function loadThumbnail(id, holder, alt) {
+  try {
+    const response = await fetch(API + "/image/" + id, { headers: { apikey: apiKey } });
+    if (!response.ok) throw new Error();
+    const url = URL.createObjectURL(await response.blob());
+    objectUrls.push(url);
+    const img = document.createElement("img");
+    img.src = url; img.alt = alt; img.loading = "lazy";
+    holder.replaceChildren(img);
+  } catch (_) {
+    const note = document.createElement("span");
+    note.textContent = "Could not load the picture.";
+    holder.replaceChildren(note);
+  }
+}
+
+async function openImages(series) {
+  imageSeries = series;
+  $("images-section").hidden = false;
+  $("images-lead").textContent = series.title + " (AniDB " + series.anidbId + ")";
+  setStatus($("images-status"), "Loading…");
+  $("gallery").replaceChildren();
+  $("image-tabs").replaceChildren();
+  $("images-section").scrollIntoView({ behavior: "smooth", block: "start" });
+  await reloadImages();
+}
+
+async function reloadImages() {
+  try {
+    imageData = await call("GET", "/images/" + imageSeries.anidbId);
+    renderImageTabs();
+    renderGallery();
+  } catch (error) {
+    setStatus($("images-status"), error.message, "error");
+  }
+}
+
+function renderImageTabs() {
+  const tabs = $("image-tabs");
+  tabs.replaceChildren();
+  for (const group of imageData.groups) {
+    const tab = document.createElement("button");
+    tab.type = "button";
+    tab.setAttribute("role", "tab");
+    tab.setAttribute("aria-selected", String(group.type === imageTab));
+    tab.textContent = group.label + " (" + group.images.length + ")";
+    tab.addEventListener("click", () => { imageTab = group.type; renderImageTabs(); renderGallery(); });
+    tabs.append(tab);
+  }
+}
+
+function renderGallery() {
+  forgetThumbnails();
+  const gallery = $("gallery");
+  gallery.replaceChildren();
+  gallery.className = "gallery" + (imageTab === "banner" || imageTab === "backdrop" ? " wide" : "");
+  const group = imageData.groups.find(g => g.type === imageTab);
+  const hasPreferred = group.images.some(image => image.isPreferred);
+  setStatus($("images-status"), group.images.length
+    ? (hasPreferred ? "The highlighted image is the preferred one." : "No preferred image: Shoko uses its default (marked). Choose one to override it.")
+    : "Shoko has no " + group.label.toLowerCase() + " for this series." + (group.type === "banner" ? " Banners come from TMDB or, with a fanart.tv key set, fanart.tv." : ""));
+  for (const image of group.images) gallery.append(tile(image, group));
+}
+
+function tile(image, group) {
+  const box = document.createElement("div");
+  box.className = "tile" + (image.isPreferred ? " preferred" : "");
+  const pic = document.createElement("div");
+  pic.className = "pic";
+  const wait = document.createElement("span");
+  wait.textContent = image.isAvailable ? "Loading…" : "Not downloaded yet.";
+  pic.append(wait);
+  if (image.isAvailable) loadThumbnail(image.id, pic, group.label + " from " + sourceName(image.source));
+
+  const badges = document.createElement("div");
+  badges.className = "badges";
+  const badge = (text, on) => { const b = document.createElement("span"); b.textContent = text; if (on) b.className = "on"; badges.append(b); };
+  if (image.isPreferred) badge("Preferred", true);
+  if (image.isDefault) badge("Shoko's default", false);
+  if (!image.isEnabled) badge("Disabled in Shoko", false);
+
+  const meta = document.createElement("div");
+  meta.className = "meta";
+  const parts = [sourceName(image.source)];
+  if (image.width && image.height) parts.push(image.width + "×" + image.height);
+  parts.push(image.language ? "text: " + image.language : "no text");
+  if (image.rating) parts.push("rating " + image.rating.toFixed(1));
+  if (image.votes) parts.push(image.votes + (image.source === "fanart-tv" ? " likes" : " votes"));
+  meta.textContent = parts.join(" · ");
+
+  const buttons = document.createElement("div");
+  buttons.className = "buttons";
+  if (image.isPreferred) {
+    const clear = document.createElement("button");
+    clear.textContent = "Clear preferred";
+    clear.addEventListener("click", () => act(clear, "DELETE", "/images/" + imageSeries.anidbId + "/preferred/" + group.type));
+    buttons.append(clear);
+  } else if (image.isAvailable) {
+    const choose = document.createElement("button");
+    choose.className = "primary";
+    choose.textContent = "Set as preferred";
+    choose.addEventListener("click", () => act(choose, "PUT", "/images/" + imageSeries.anidbId + "/preferred/" + group.type, { imageId: image.id }));
+    buttons.append(choose);
+  } else {
+    const download = document.createElement("button");
+    download.textContent = "Download";
+    download.addEventListener("click", async () => {
+      download.disabled = true;
+      try { await call("POST", "/image/" + image.id + "/download"); setStatus($("images-status"), "Queued in Shoko. Reload the images in a moment.", "ok"); }
+      catch (error) { setStatus($("images-status"), error.message, "error"); download.disabled = false; }
+    });
+    buttons.append(download);
+  }
+
+  box.append(pic, badges, meta, buttons);
+  return box;
+}
+
+async function act(button, method, path, body) {
+  button.disabled = true;
+  try {
+    await call(method, path, body);
+    await reloadImages();
+  } catch (error) {
+    setStatus($("images-status"), error.message, "error");
+    button.disabled = false;
+  }
+}
 
 // ---- Settings -------------------------------------------------------------
 

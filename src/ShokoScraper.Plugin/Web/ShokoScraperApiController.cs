@@ -34,6 +34,7 @@ public class ShokoScraperApiController(
     SidecarSync sync,
     SidecarWorker worker,
     LedgerStore ledgerStore,
+    ImageBrowser imageBrowser,
     IScheduledActionService scheduledActions) : ControllerBase
 {
     internal static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
@@ -104,6 +105,61 @@ public class ShokoScraperApiController(
             return JsonContent(new { Errors = new { AnidbId = new[] { $"No series with AniDB ID {anidbId} in Shoko." } } }, 404);
         return JsonContent(auditService.Audit(series, token));
     }
+
+    /// <summary>The series' images by type, for the page's Images view (Shoko 6.0's own tab has no Banners).</summary>
+    [HttpGet("images/{anidbId:int}")]
+    public IActionResult Images(int anidbId)
+    {
+        if (metadataService.GetShokoSeriesByAnidbID(anidbId) is not { } series)
+            return NoSeries(anidbId);
+        var title = IdentityResolver.ChooseTitle(series, configurationProvider.Load().PreferredTitleLanguage);
+        return JsonContent(imageBrowser.List(series, title));
+    }
+
+    /// <summary>An image's bytes from Shoko's local copy, for the page's thumbnails.</summary>
+    [HttpGet("image/{imageId:guid}")]
+    public IActionResult Image(Guid imageId)
+    {
+        if (imageBrowser.Open(imageId) is not { } image)
+            return JsonContent(new { Errors = new { Image = new[] { "Shoko has no local copy of this image." } } }, 404);
+        Response.Headers.CacheControl = "private, max-age=3600";
+        return File(image.Stream, image.ContentType);
+    }
+
+    /// <summary>Makes an image the series' preferred one of its type.</summary>
+    [HttpPut("images/{anidbId:int}/preferred/{type}")]
+    public IActionResult SetPreferredImage(int anidbId, string type, [FromBody] PreferredImageBody body)
+    {
+        if (metadataService.GetShokoSeriesByAnidbID(anidbId) is not { } series)
+            return NoSeries(anidbId);
+        if (ImageBrowser.ParseType(type) is not { } imageType)
+            return JsonContent(new { Errors = new { Type = new[] { $"Unknown image type '{type}'." } } }, 400);
+        return imageBrowser.SetPreferred(series, imageType, body.ImageId) switch
+        {
+            ImageRefusal.None => JsonContent(new { Saved = true }),
+            ImageRefusal.UnknownImage => JsonContent(new { Errors = new { Image = new[] { "No such image in Shoko." } } }, 404),
+            ImageRefusal.NotAvailable => JsonContent(new { Errors = new { Image = new[] { "That image is not downloaded yet; download it first." } } }, 409),
+            _ => JsonContent(new { Errors = new { Image = new[] { "That image is not one of this series' images of that type." } } }, 400),
+        };
+    }
+
+    /// <summary>Clears the series' preferred image of a type.</summary>
+    [HttpDelete("images/{anidbId:int}/preferred/{type}")]
+    public IActionResult ClearPreferredImage(int anidbId, string type)
+    {
+        if (metadataService.GetShokoSeriesByAnidbID(anidbId) is not { } series)
+            return NoSeries(anidbId);
+        if (ImageBrowser.ParseType(type) is not { } imageType)
+            return JsonContent(new { Errors = new { Type = new[] { $"Unknown image type '{type}'." } } }, 400);
+        return JsonContent(new { Cleared = imageBrowser.ClearPreferred(series, imageType) });
+    }
+
+    /// <summary>Asks Shoko to download an image it has not downloaded yet.</summary>
+    [HttpPost("image/{imageId:guid}/download")]
+    public IActionResult DownloadImage(Guid imageId)
+        => imageBrowser.RequestDownload(imageId) == ImageRefusal.None
+            ? JsonContent(new { Queued = true })
+            : JsonContent(new { Errors = new { Image = new[] { "No such image in Shoko." } } }, 404);
 
     /// <summary>What the plugin is doing: owned files, queue, bulk run, and the latest show syncs.</summary>
     [HttpGet("status")]
@@ -202,6 +258,9 @@ public class ShokoScraperApiController(
             => sent is null || ConfigurationSecrets.IsMasked(sent) ? storedValue : sent.Trim();
     }
 
+    private ContentResult NoSeries(int anidbId)
+        => JsonContent(new { Errors = new { AnidbId = new[] { $"No series with AniDB ID {anidbId} in Shoko." } } }, 404);
+
     private ContentResult JsonContent(object value, int status = 200)
         => new() { Content = JsonSerializer.Serialize(value, Json), ContentType = "application/json; charset=utf-8", StatusCode = status };
 }
@@ -223,3 +282,7 @@ public class ShokoScraperPageController : ControllerBase
     [HttpGet("")]
     public ContentResult Index() => new() { Content = Page.Value, ContentType = "text/html; charset=utf-8" };
 }
+
+/// <summary>The body of a "set preferred image" request.</summary>
+/// <param name="ImageId">The image's Shoko ID.</param>
+public sealed record PreferredImageBody(Guid ImageId);
