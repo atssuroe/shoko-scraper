@@ -151,11 +151,15 @@ public class ShokoScraperApiController(
             ? JsonContent(new { audit.At, Report = audit.Text })
             : JsonContent(new { Errors = new { Audit = new[] { "No library audit has run since Shoko started." } } }, 404);
 
-    /// <summary>Starts a bulk action (rebuild, audit or purge) on Shoko's queue, where its progress shows.</summary>
-    [HttpPost("run/{action}")]
-    public async Task<IActionResult> Run(string action, CancellationToken token)
+    /// <summary>
+    ///   Starts a bulk action (rebuild, audit, purge or fanart) on Shoko's queue, where its progress shows. The route
+    ///   parameter must not be called <c>action</c>: ASP.NET reserves it, and the bad template broke Shoko's whole
+    ///   route table in v1.1.0 (RouteTests guards this).
+    /// </summary>
+    [HttpPost("run/{name}")]
+    public async Task<IActionResult> Run(string name, CancellationToken token)
     {
-        var info = action.ToLowerInvariant() switch
+        var info = name.ToLowerInvariant() switch
         {
             "rebuild" => scheduledActions.GetScheduledAction<RebuildAllSidecarsAction>(),
             "audit" => scheduledActions.GetScheduledAction<AuditAllSidecarsAction>(),
@@ -164,7 +168,7 @@ public class ShokoScraperApiController(
             _ => null,
         };
         if (info is null)
-            return JsonContent(new { Errors = new { Action = new[] { $"Unknown action '{action}'." } } }, 404);
+            return JsonContent(new { Errors = new { Action = new[] { $"Unknown action '{name}'." } } }, 404);
 
         var refusal = await scheduledActions.InvokeAsync(info.ID, token);
         return refusal is null
