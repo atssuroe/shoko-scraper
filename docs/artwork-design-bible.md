@@ -256,7 +256,7 @@ All new settings live in an `Artwork` group of the existing config class and app
 | `artworkEnabled` | bool | false on upgrade, true on new install | Master switch for everything in this bible |
 | `artworkTargets` | set of `plex` / `jellyfin` / `kodi` | all three | Which servers' aliases to write (section 5) |
 | `plexAgent` | `series` / `nfo` | series | `nfo`: the Plex libraries use the Plex NFO agent, so no Plex aliases are written (section 5) |
-| `fanartEnabled`, `fanartApiKey`, `fanartPersonalKey`, `fanartTypes` | | off, empty, empty, banners | The fanart.tv contributor (section 15) |
+| `fanartEnabled`, `fanartPersonalKey`, `fanartProjectKey`, `fanartTypes` | | off, empty, empty, banners | The fanart.tv contributor (section 15); keys are write-only |
 | `slots` | set of slot names | all | Section 4 table |
 | `artworkSource` | `shoko` / `tmdb` / `anidb` | shoko | Where images come from and who picks them (section 4) |
 | `artworkSourceFallback` | bool | true | Fill a slot the chosen source cannot fill from the other source (section 4) |
@@ -364,7 +364,7 @@ The same discipline as v1: each milestone's exit check passes before the next st
 4. **A3 — Resolver images (1–2 sessions).** `IImageSource` over Shoko, candidate lists per entity, the three art sources and their fallback, the show/season/episode entry rules. The dry-run audit on the plugin page lists planned artwork per show. *Exit:* dry-run for the same 5 real series as v1 M3 matches by hand.
 5. **A4 — Worker integration (1 session).** Image-change event (or the scheduled refresh), `DownloadImages` requests with the 24 h throttle, settings page group, dashboard counters. *Exit:* A-T1 to A-T6 pass.
 6. **A5 — Hardening and release (1–2 sessions).** A-T7 to A-T9, README additions from section 11, release notes (upgrade default off; no downgrade). *Exit:* all A-T and v1 T1–T11 pass on the NAS.
-7. **F0 — fanart.tv spike (part of a session).** Resolve the section 15 *(verify)* items from fanart.tv's API docs and one call with a real key. *Exit:* the endpoint, key rules and JSON shape recorded in `docs/shoko-api-notes.md`.
+7. **F0 — fanart.tv spike.** **Done 2026-12-02** from fanart.tv's OpenAPI specification (v3.2): endpoints, key rules and JSON shape are in `docs/shoko-api-notes.md` section 8. The first call with a real key is F-T1.
 8. **F1 — fanart.tv contributor (1 session).** Section 15, with its tests. It does not depend on A1–A4: banners show up in Shoko's own Images tab as soon as it ships, so it can go out in a v1.x release before artwork files are written. *Exit:* F-T1 and F-T2 pass.
 9. **Later:** `nfoArtworkTags` if not done in A4; extrafanart and season backdrops; fanart.tv season art once its season numbering can be mapped (section 15).
 
@@ -383,7 +383,7 @@ The largest uncertainty is season poster naming in Plex; the A0 naming spike exi
 | Disk use on large libraries | Hundreds of MB to a few GB | Off on upgrade; slot toggles; hard links; size shown on dashboard |
 | First enable floods the NAS and media-server rescans | Slow library for a while | 200 MB per-pass budget, concurrency 1 |
 | fanart.tv key or API changes | Banners stop arriving | Failures logged once per day with the HTTP status; already-downloaded images stay; F0 pins the API |
-| Anime with no TVDB ID on its TMDB show | No fanart.tv art for that show (its TV lookup is by TVDB ID, to verify) | Dashboard counts shows skipped for this; movies use the TMDB ID |
+| A TMDB show fanart.tv cannot map (it keys TV by TheTVDB internally) | No fanart.tv art for that show | 404 handled as "nothing"; the dashboard counts such shows |
 | Image licensing | TMDB, AniDB and fanart.tv images are for personal use | Copies stay in the user's own library; nothing is published; README note |
 
 **Open questions for the owner**
@@ -397,40 +397,47 @@ No open questions remain.
 
 TMDB has few banners, so the plugin can fetch them from fanart.tv. Each user supplies their own fanart.tv key. The plugin does not download fanart.tv images itself: it registers as a **Shoko image contributor** (`IMetadataImageContributor`, Shoko 6.0), tells Shoko which fanart.tv images exist, and Shoko downloads them with its own jobs, settings and rate limits. They then sit in Shoko's image store beside TMDB's and AniDB's, show up in Shoko's Images tab (where *Set As Preferred* works on them too), and reach the media folders through the normal artwork pipeline.
 
+The fanart.tv facts below come from its OpenAPI specification, API version 3.2 (supplied by the owner, 2026-12-02), summarised in `docs/shoko-api-notes.md` section 8.
+
 **How it plugs into Shoko** (confirmed against `Shoko.Abstractions` 6.0.0)
 
 - A source of the plugin's own, registered from a static constructor touched in `RegisterServices`: `MetadataSource.Register("fanart.tv", "fanart-tv", ["fanart", "fanarttv"], isLocal: false, "Artwork from fanart.tv")`.
-- A default template URL, registered on every start: `IImageManager.RegisterTemplateUrl(source, "https://assets.fanart.tv/fanart/{0}")` *(verify the asset host)*. Each image's `ResourceID` is the rest of its URL (for example `tv/<id>/tvbanner/<file>.jpg`), stable and at most 128 characters.
+- A default template URL, registered on every start: `IImageManager.RegisterTemplateUrl(source, "https://assets.fanart.tv/fanart/{0}")`. Each image's `ResourceID` is its `url` with that prefix removed (for example `tv/<id>/tvbanner/<file>.jpg`): stable, and an image whose URL has another prefix or a remainder over 128 characters is skipped with a Debug log.
 - `Scope`: TMDB series and TMDB movies. Each pair can be switched off in Shoko's settings by the admin. `MaxConcurrentJobs`: 1.
-- `GetImages(entity)`: for a TMDB show, read its TVDB ID from its cross-source IDs and call fanart.tv's TV endpoint; for a TMDB movie, call the movie endpoint with the TMDB ID. Map each returned image to an `ImageCandidate` (`ImageType`, `LanguageCode` from `lang`, `RatingVotes` from `likes`, width and height from the type's fixed size). Return every image of the enabled types, as the contract asks. Return **null** (leave already-linked images alone) when there is no key, no TVDB ID, or the call failed; return an empty list only when fanart.tv answers that it has nothing.
+- `GetImages(entity)`:
+  - TMDB show: `GET https://webservice.fanart.tv/v3.2/tv/<tmdb id>?source=tmdb`. The `source=tmdb` is required: TMDB and TheTVDB IDs are both numbers, and without it a TheTVDB show with the same number wins. **No TVDB ID is needed.**
+  - TMDB movie: `GET https://webservice.fanart.tv/v3.2/movies/<tmdb id>?source=tmdb`.
+  - Map each returned image of an enabled type to an `ImageCandidate`: `ImageType` by the table below; `LanguageCode` from `lang`, with `00` (language-neutral) as null; `RatingVotes` from `likes`; `Width` and `Height` from v3.2's `width` and `height`. The numbers arrive as strings and are parsed; an unparsable one is left null. `copyright`, `added` and `season` are not used.
+  - Return every image of the enabled types, as the contract asks. HTTP 404 (fanart.tv has nothing for that ID) returns an empty list. No key, `fanartEnabled` off, 401, 429 or any other failure returns **null**, which leaves already-linked images alone.
 
 **Type mapping** (`fanartTypes`, default banners only)
 
 | fanart.tv type | Shoko `ImageEntityType` | Default |
 | --- | --- | --- |
 | `tvbanner`, `moviebanner` | `Banner` | on |
-| `hdtvlogo`, `hdmovielogo` | `Logo` | off |
-| `showbackground`, `moviebackground` | `Backdrop` | off |
+| `hdtvlogo`, `clearlogo`, `hdmovielogo`, `movielogo` | `Logo` | off |
+| `showbackground`, `show4kbackground`, `moviebackground`, `movie4kbackground` | `Backdrop` | off |
 | `tvposter`, `movieposter` | `Primary` | off |
-| season types (`seasonposter`, `seasonbanner`, `seasonthumb`) | — | not offered: fanart.tv numbers seasons as TheTVDB does, which often differs from TMDB for anime |
+| `moviedisc` | `Disc` | off (no slot writes it in v2.0) |
+| season types (`seasonposter`, `seasonbanner`, `seasonthumb`) | — | not offered: fanart.tv keeps TV shows under TheTVDB and numbers seasons as TheTVDB does, which often differs from TMDB for anime |
+| `clearart`, `hdclearart`, `characterart`, `tvthumb`, `moviethumb`, `hdmovieclearart` | — | not offered: no Shoko image type or slot fits |
 
 **Where fanart.tv images rank.** Under `artworkSource = shoko` they are part of Shoko's pool and follow Shoko's preferred and default rules. Under `tmdb` and `anidb` they are a last fallback, after the other source (section 4, step 5), so a TMDB banner still wins over a fanart.tv banner. A fanart.tv image marked preferred in Shoko wins under every source.
 
 **Keys**
 
-- fanart.tv uses a project key (`api_key`) and a personal key (`client_key`); a personal key shortens the delay before new images are served. *(verify)* whether a personal key alone is accepted as `api_key`. If it is, the page shows one field; if not, the user enters both (fanart.tv gives either kind to registered users).
-- The keys live in the plugin's settings file like other settings, but they are **write-only on the plugin page**: the settings API returns only whether a key is set, never its value, and keys are never logged or written into audit reports. They are sent only to fanart.tv, in a request header *(verify that headers are accepted; otherwise in the query string, which is then redacted from every log line)*.
+- The user enters a **personal API key** (fanart.tv account page, *Personal API Keys*). fanart.tv accepts it on its own, gives it the personal tier (new images after 2 days instead of the project tier's 7), and exempts it from project rate limits. An optional **project key** field is there for users who have one; it is sent alongside.
+- Keys go only in request headers (`client-key`, and `api-key` for a project key), never in a URL, so they cannot leak into a logged URL or exception message.
+- The keys live in the plugin's settings file like other settings, but they are **write-only on the plugin page**: the settings API returns only whether a key is set, never its value, and keys are never logged or written into audit reports.
 - No key, or `fanartEnabled` off: the contributor stays registered (Shoko registers contributors at start-up) but returns null and makes no calls.
 
-**Load.** fanart.tv is called once per TMDB show or movie whenever Shoko refreshes that entry's images, not on every plugin pass. Responses are cached in memory for 24 h per ID, a 401 or 403 is logged once a day ("fanart.tv refused the key"), and a 429 backs off for an hour.
+**Load.** fanart.tv is called once per TMDB show or movie whenever Shoko refreshes that entry's images, not on every plugin pass. Responses are cached in memory for 24 h per ID. A 401 is logged once a day ("fanart.tv refused the key"). A 429 (rare: fanart.tv says most keys have no limit) pauses all calls for the `Retry-After` seconds, doubling on repeats up to an hour.
 
 **Tests and acceptance**
 
-- Unit tests on recorded JSON (no network in CI): type mapping, `fanartTypes` filtering, `likes` → votes, no TVDB ID → null, HTTP errors → null, an empty answer → empty list, `ResourceID` within 128 characters, and the key absent from every log line and API response.
-- **F-T1:** enter a key, refresh one show's images in Shoko: its fanart.tv banner appears in Shoko's Images tab, then as `banner.jpg` in the show folder.
+- Unit tests on recorded v3.2 JSON (no network in CI): type mapping and `fanartTypes` filtering; `00` → null language; string numbers parsed, bad ones null; URL prefix stripped and long or foreign URLs skipped; `source=tmdb` on both requests; keys sent as headers only; 404 → empty list; 401, 429 and timeouts → null; 429 honours `Retry-After`; no key → no request at all; the key absent from every log line and API response.
+- **F-T1:** enter a personal key, refresh one show's images in Shoko: its fanart.tv banner appears in Shoko's Images tab, then as `banner.jpg` in the show folder.
 - **F-T2:** remove the key: no calls to fanart.tv, already-downloaded banners stay.
-
-**To verify in F0** (fanart.tv's docs could not be reached from the build environment on 2026-12-02): the current API version and base URL (`https://webservice.fanart.tv/v3` was the v3 address); the TV endpoint's ID (TheTVDB) and the movie endpoint's (TMDB or IMDb); the key rules above; the JSON field names (`id`, `url`, `lang`, `likes`, `season`); the asset URL format; the banner size (1000 × 185 expected); and any usage limits.
 
 ## Sources
 
@@ -442,5 +449,5 @@ TMDB has few banners, so the plugin can fetch them from fanart.tv. Each user sup
 - [Plex forum: art only one folder above the media](https://forums.plex.tv/t/bug-plex-cannot-find-tv-posters-backgrounds-etc-unless-they-are-only-1-level-up-from-media-files/826399)
 - [Jellyfin: shows (image names)](https://jellyfin.org/docs/general/server/media/shows) and [movies](https://jellyfin.org/docs/general/server/media/movies)
 - [Jellyfin forum: season posters saved as season01-poster in the series folder](https://forum.jellyfin.org/t-solved-choose-which-images-to-save-locally?pid=40401)
-- [fanart.tv: what personal API keys are](https://medium.com/fanart-tv/what-are-fanart-tv-personal-api-keys-472f60222856) (api.fanart.tv itself still to read in F0)
+- fanart.tv OpenAPI specification, API version 3.2 (supplied by the owner, 2026-12-02); [fanart.tv: personal API keys](https://medium.com/fanart-tv/what-are-fanart-tv-personal-api-keys-472f60222856)
 - [Kodi wiki: season artwork](https://kodi.wiki/view/Artwork/Season), [artwork types](https://kodi.wiki/view/Artwork_types)

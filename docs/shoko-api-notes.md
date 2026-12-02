@@ -288,3 +288,22 @@ named here is compiled in `spike/ApiSpike/ApiSurface.cs`.
   found either way. The live check confirms it: mark a poster preferred in Shoko and see the dry-run audit
   pick it under all three art sources (when it is a candidate).
 - Whether TMDB episode stills really arrive as `Backdrop` on the TMDB episode (the providers README says so).
+
+---
+
+## 8. fanart.tv (v2 milestone F0, from its OpenAPI specification, API version 3.2)
+
+| Item | What the specification says |
+|---|---|
+| Base URL, version | `https://webservice.fanart.tv`; versions `v3`, `v3.1`, `v3.2` in the path; v3.2 is current and recommended |
+| TV show | `GET /v3.2/tv/{id}`. `id` is TheTVDB by default; `source=tmdb` (also `imdb`, `wikidata`) takes another provider's ID. Always pass `source=tmdb` with a TMDB ID, since a TheTVDB show with the same number otherwise wins. Unknown `source` → 400 |
+| Movie | `GET /v3.2/movies/{id}`. `id` is TMDB by default; `source` may be `tmdb`, `imdb`, `tmdb_collection`, `wikidata` |
+| Keys | Project key (`api_key` query or `api-key` header; 7-day delay for new images). Personal key (`client_key` query or `client-key` header; 2-day delay); it may be sent **alone** or with a project key, takes priority when both are sent, and bypasses project rate limits. VIP membership removes the delay |
+| Errors | 401 missing or invalid key; 404 nothing for that ID (v3.1+; v3 answers 200 `{}`); 429 rare, with `Retry-After` seconds and `X-RateLimit-*` headers. Bodies are `{"error": "…"}` |
+| TV response | `name`, `thetvdb_id`, `image_count`, and arrays: `hdtvlogo`, `clearlogo`, `tvposter`, `showbackground`, `show4kbackground`, `tvbanner`, `tvthumb`, `clearart`, `hdclearart`, `characterart`, `seasonposter`, `seasonthumb`, `seasonbanner` |
+| Movie response | `name`, `tmdb_id`, `imdb_id`, `image_count`, and arrays: `movieposter`, `moviebackground`, `movie4kbackground`, `hdmovielogo`, `movielogo`, `moviebanner`, `moviethumb`, `moviedisc`, `hdmovieclearart` |
+| Image object | Required: `id`, `url`, `lang` (ISO 639-1, or `00` for language-neutral), `likes`, `copyright` (`"Unknown"` when not recorded). Optional: `copyright_link`, `season`, `disc`, `disc_type`, `size`; v3.1 adds `added`; v3.2 adds `width`, `height`. **All numbers are strings** |
+| Image URLs | `https://assets.fanart.tv/fanart/<kind>/<id>/<type>/<file>`; `/preview/` (200 px) and `/bigpreview/` (400 px) serve thumbnails of the same file. `width`/`height` describe the full-size file |
+| Rate limits | "Very rarely applied"; most keys unlimited; token bucket with growing penalties for repeated violations |
+
+Not in the specification: a fixed banner size (1000 × 185 is fanart.tv's usual), and any terms for open-source clients beyond "projects should let users enter a personal key".
