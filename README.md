@@ -169,9 +169,21 @@ Saving a setting that changes what is written re-renders every series (the fanar
 
 ## Releasing
 
-Publish a GitHub release with a **version tag** like `v1.0.0` (other tags, such as `latest`, are refused) (a tag with a suffix such as `v1.1.0-beta.1` goes out on the
-Dev channel). The `release` workflow runs the tests, builds the zip with `shoko-build`, attaches it to the
-release, and records it in `manifest.json` on the `metadata` branch, which is what Shoko's plugin browser reads.
+Either publish a GitHub release with a **version tag** like `v1.0.0`, or push an annotated version tag, whose
+message becomes the release notes:
+
+```bash
+git tag -a v1.2.0 -F release-notes.md
+```
+
+```bash
+git push origin v1.2.0
+```
+
+Other tags, such as `latest`, are refused. A tag with a suffix such as `v1.1.0-beta.1` goes out on the Dev channel as
+a pre-release. The `release` workflow runs the tests, builds the zip with `shoko-build`, creates the release if the tag
+was pushed, attaches the zip, and records it in `manifest.json` on the `metadata` branch, which is what Shoko's plugin
+browser reads.
 
 ## License
 
