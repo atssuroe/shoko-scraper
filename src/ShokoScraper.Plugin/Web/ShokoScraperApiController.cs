@@ -25,6 +25,7 @@ namespace ShokoScraper.Plugin.Web;
 [ApiController]
 [Authorize("admin")]
 [Route("api/plugin/shoko-scraper")]
+[TypeFilter(typeof(ApiExceptionFilter))]
 public class ShokoScraperApiController(
     ConfigurationProvider<ShokoScraperConfig> configurationProvider,
     IMetadataService metadataService,
