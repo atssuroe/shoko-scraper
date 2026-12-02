@@ -188,3 +188,4 @@ UPDATE_GOLDEN=1 dotnet test tests/ShokoScraper.Core.Tests
 | M3 — Identity resolver and dry-run audit | **done**, 5 real series audited |
 | M4 — Worker, writes, bulk actions | **done**, owner's acceptance run good (2026-12-02) |
 | M5 — Hardening and release (with the v1.1 dashboard folded in) | **built**: library dashboard, setup guide, release pipeline; acceptance tests T3, T4, T8, T10, T11 and the first release to go |
+| v2 A0 — Artwork API and naming spike ([artwork bible](docs/artwork-design-bible.md)) | API half **done** (notes section 7); naming check A-T0 on the servers to go |

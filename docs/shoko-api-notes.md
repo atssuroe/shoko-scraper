@@ -245,3 +245,48 @@ active.
 **Decided by the owner (2026-12-02):** crossover files use the first cross reference's series; an
 episode the preferred ordering leaves out (`PreferredOrdering == null`) uses default TMDB numbering with an
 Info log; `linkGraceMinutes` is added (default 10). All three are written into the design bible.
+
+---
+
+## 7. Images (v2 milestone A0, checked against `Shoko.Abstractions` 6.0.0)
+
+Answers to the *(verify)* items in section 3 of [the artwork bible](artwork-design-bible.md). Every member
+named here is compiled in `spike/ApiSpike/ApiSurface.cs`.
+
+| Need | What 6.0 has |
+|---|---|
+| Image type enum | `Metadata.Enums.ImageEntityType`: `None`, `Primary`, `Backdrop`, `Logo`, `Banner`, `Disc` (the bible's `ImageType`) |
+| Entities with images | `IWithImages` on `ISeries`, `ISeason`, `IEpisode`, `IMovie`, `IShokoSeries`, `IShokoEpisode`, `IAnidbAnime`, `IAnidbEpisode` (and collections, groups, people) |
+| Images of one type | `entity.GetImages(new ImageFilteringOptions { ImageType = …, IsAvailable = true, LinkedEntityImages = false })`. **Set `LinkedEntityImages = false`**: the default (`null`) lets Shoko mix in images of linked entries |
+| Preferred / default / best | `GetPreferredImageForType(type)` (null when none is set), `GetDefaultImageForType(type, primaryImage)`, `GetBestImageForType(type, primaryImage)`; `IImage.IsPreferred` |
+| On disk? | `IImage.IsAvailable`; `IImage.LocalPath` is null when it is not |
+| Bytes | `IImage.GetStream()`: local copy only, **null when unavailable**; caller disposes |
+| Identity | `IImage.ID` (`Guid`, derived from source + resource ID). `PrimaryID` groups the same picture from several sources (a "linked image list") |
+| Format | `IImage.ContentType` (MIME). Sniffing the first bytes stays as the fallback when it is empty |
+| Size in bytes | No property. `new FileInfo(image.LocalPath).Length`, or the stream's `Length` |
+| Language, rating, size | `LanguageCode` (null = no text in the image), `CountryCode`, `Rating`, `RatingVotes`, `Width`, `Height` (all nullable) |
+| TMDB season of a number | `ISeries.Seasons` → `ISeason.SeasonNumber`, `IsSpecial`; also `ISeason.LinkedSeasons` |
+| AniDB poster of an entry | `IShokoSeries` (or its `AnidbAnime`) `GetImages(… ImageType = Primary …)` |
+| Request a download | `IMetadataRefreshService.DownloadImages(MetadataGuid entryID, bool force, bool immediate, bool prioritize, CancellationToken)` for a series, film or collection (and what is stored under it). Finer: `IImageManager.ScheduleDownloadOfImage(IImage, bool force)` for exactly the chosen image |
+| Change events | **Yes.** `IImageManager`: `ImageAdded`, `ImageUpdated`, `ImageDownloaded`, `ImageRemoved` (`ImageEventArgs.Image`), and `ImageCrossReferenceAdded` / `Updated` / `Removed` (`ImageCrossReferenceEventArgs.ImageCrossReference`, whose `EntityID` names the entity and whose `IsPreferred`, `IsEnabled`, `IsAvailable` carry the state). `UpdateReason` also has `ImageAdded` / `ImageUpdated` / `ImageRemoved` for `SeriesUpdated` |
+
+**Consequences for the design**
+
+- The daily *Refresh artwork* fallback (bible sections 3 and 9) is not needed: `ImageDownloaded` covers
+  "file appears after Shoko's download", and `ImageCrossReferenceUpdated` covers "user picked another
+  preferred image". The event bridge maps `ImageCrossReference.EntityID` to a show key; a manual
+  *Refresh artwork* button can stay for peace of mind.
+- `ScheduleDownloadOfImage` asks for the one image the selector chose instead of a whole entry's image set,
+  so `requestMissingImages` costs one image job, still through Shoko's queue and rate limits.
+- Images can be disabled (`IsEnabled = false`, the user hid them in Shoko). The selector skips them.
+
+**Open for the live check (A-T0)**
+
+- **Where does *Set As Preferred* in the Web UI land?** Preferred status lives on a cross-reference of one
+  entity. If the Web UI stores it on the Shoko series and not on the TMDB show, reading the TMDB show's
+  preferred image would miss the user's choice. Proposed rule until checked: for show art, the TMDB show's own
+  preferred image, else the preferred image of the show's first Shoko series (lowest season, then air date)
+  when that image is also one of the TMDB show's images; for a season poster, that season's Shoko series.
+  The check: mark a poster preferred in Shoko, then read `GetPreferredImageCrossReferenceForType(Primary)` on
+  both the Shoko series and the TMDB show from the dry-run audit.
+- Whether TMDB episode stills really arrive as `Backdrop` on the TMDB episode (the providers README says so).

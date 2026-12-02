@@ -4,6 +4,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -16,6 +17,8 @@ using Shoko.Abstractions.Metadata;
 using Shoko.Abstractions.Metadata.CrossReferences;
 using Shoko.Abstractions.Metadata.Enums;
 using Shoko.Abstractions.Metadata.Events;
+using Shoko.Abstractions.Metadata.Image;
+using Shoko.Abstractions.Metadata.Image.Options;
 using Shoko.Abstractions.Metadata.Services;
 using Shoko.Abstractions.Metadata.Shoko;
 using Shoko.Abstractions.Plugin;
@@ -198,6 +201,40 @@ public static class ResolverReads
             _ = metadata.GetEpisodeCrossReferencesForSeries(1, MetadataSource.TMDB);
             _ = metadata.GetEntry(new MetadataGuid(MetadataSource.TMDB, MetadataEntityType.Episode, "1"));
         }
+    }
+}
+
+// ---- Images (notes section 7, v2 milestone A0) ----------------------------
+
+public static class ImageReads
+{
+    public static void Read(ISeries show, IShokoSeries entry, IEpisode tmdbEpisode, IMovie movie, IImageManager images, IMetadataRefreshService refresh)
+    {
+        var options = new ImageFilteringOptions { ImageType = ImageEntityType.Primary, IsAvailable = true, LinkedEntityImages = false };
+        foreach (IImage image in show.GetImages(options))
+        {
+            _ = (image.ID, image.PrimaryID, image.Source, image.Type, image.ContentType, image.IsAvailable, image.IsEnabled, image.IsPreferred);
+            _ = (image.LanguageCode, image.Rating, image.RatingVotes, image.Width, image.Height, image.LocalPath);
+            using Stream? bytes = image.GetStream();   // local copy only; null when not downloaded
+            _ = images.ScheduleDownloadOfImage(image, false);
+        }
+
+        _ = show.GetPreferredImageForType(ImageEntityType.Backdrop);
+        _ = show.GetPreferredImageCrossReferenceForType(ImageEntityType.Primary)?.EntityID;
+        _ = show.GetDefaultImageForType(ImageEntityType.Logo, false);
+        _ = show.GetBestImageForType(ImageEntityType.Banner, false);
+        _ = show.Seasons.Select(s => (s.SeasonNumber, s.IsSpecial, s.GetPreferredImageForType(ImageEntityType.Primary)));
+        _ = entry.GetPreferredImageForType(ImageEntityType.Primary);
+        _ = entry.GetImages(new ImageFilteringOptions { ImageType = ImageEntityType.Primary, LinkedEntityImages = false });
+        _ = tmdbEpisode.GetImages(new ImageFilteringOptions { ImageType = ImageEntityType.Backdrop });   // stills
+        _ = movie.GetImages(new ImageFilteringOptions { ImageType = ImageEntityType.Logo });
+        _ = refresh.DownloadImages(show.ID, false, false, false, CancellationToken.None);
+
+        images.ImageDownloaded += (_, e) => _ = e.Image.ID;
+        images.ImageUpdated += (_, e) => _ = e.Image.ID;
+        images.ImageRemoved += (_, e) => _ = e.Image.ID;
+        images.ImageCrossReferenceUpdated += (_, e) => _ = (e.ImageCrossReference.EntityID, e.ImageCrossReference.ImageType, e.ImageCrossReference.IsPreferred, e.ImageCrossReference.IsEnabled);
+        _ = UpdateReason.ImageUpdated;
     }
 }
 
