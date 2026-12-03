@@ -20,6 +20,25 @@
   "is_meta": false,
   "releases": [
     {
+      "version": "2.0.0",
+      "tag": "v2.0.0",
+      "released_at": "2026-12-03T01:55:39.773119Z",
+      "channel": "Stable",
+      "release_notes": "Shoko Scraper 2.0 copies the artwork Shoko has downloaded next to the media, and can number episodes three ways.\r\n\r\n- **Artwork.** With *Write artwork* on, posters, backdrops, logos, banners, season posters and episode stills are\r\n  copied next to the media under names Plex, Jellyfin and Kodi read. They follow the art source (Shoko, TMDB or\r\n  AniDB) and Shoko\u0027s preferred images, update when Shoko gets a new image, and never overwrite a file the plugin did\r\n  not write. Missing images are requested from Shoko, at most once a day each. A large library fills in over several\r\n  passes (200 MB each by default).\r\n- **Off after an upgrade.** Artwork stays off until you turn it on, so updating never starts copying unasked; a new\r\n  install starts with it on. Set up the servers first (README, *Artwork*): Plex *Use local assets* on, Jellyfin *Save\r\n  artwork into media folders* off.\r\n- **Episode numbering:** TMDB seasons (as before), absolute, or AniDB (each AniDB entry its own show, in the NFO\r\n  files; Plex keeps TMDB seasons).\r\n- **fanart.tv** banners (and optionally logos, backgrounds, posters) for TMDB shows and films, with your own key.\r\n- **Images view** on the plugin page, with banners, which Shoko\u0027s own Images tab does not show.\r\n- **Purge artwork**; *Purge all* now removes images too.\r\n- **Going back:** 1.3 to 1.5 leave copied images alone; before 1.3 the ledger is set aside once artwork has been\r\n  written. Use *Purge artwork* before going back below 1.3.",
+      "is_meta": false,
+      "dependencies": [],
+      "archives": [
+        {
+          "runtime": "any",
+          "abstraction": "6.0.0",
+          "url": "https://github.com/atssuroe/shoko-scraper/releases/download/v2.0.0/ShokoScraper-v2.0.0-any.zip",
+          "checksum": "sha256:dd036d2b6b381f775e862b36af775220d6c9ee52e73d4da6a6e7da51c1da420f",
+          "packed_size": 283136,
+          "unpacked_size": 817969
+        }
+      ]
+    },
+    {
       "version": "1.7.0",
       "tag": "v1.7.0",
       "released_at": "2026-12-03T01:53:32.820394Z",
