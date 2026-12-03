@@ -18,6 +18,9 @@
     <PluginTags>plex,jellyfin,kodi,nfo,plexmatch,artwork,tmdb,anidb,fanart,hosted-service,filesystem</PluginTags>
     <PluginGenerateClass>true</PluginGenerateClass>
     <PluginClassName>ShokoScraperPlugin</PluginClassName>
+    <!-- Shown by Shoko beside the plugin's name (square, readable at 24 px) and where there is room for a wide image. Sources: assets/*.svg. -->
+    <PluginIcon>..\..\assets\icon.png</PluginIcon>
+    <PluginThumbnail>..\..\assets\thumbnail.jpg</PluginThumbnail>
   </PropertyGroup>
 
   <ItemGroup>
