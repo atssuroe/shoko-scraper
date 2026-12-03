@@ -20,6 +20,25 @@
   "is_meta": false,
   "releases": [
     {
+      "version": "1.6.0",
+      "tag": "v1.6.0",
+      "released_at": "2026-12-03T01:47:24.4960573Z",
+      "channel": "Stable",
+      "release_notes": "Shoko Scraper 1.6.0\r\n\r\nNew\r\n- Artwork: with Settings \u2192 Artwork \u2192 Write artwork on, the posters, backdrops, logos, banners, season posters and episode stills Shoko has downloaded are copied next to the media, under names Plex, Jellyfin and Kodi read. They follow your art source (Shoko, TMDB or AniDB) and Shoko\u0027s preferred images, update when Shoko gets a new image, and are never written over files you made. Missing images are requested from Shoko, at most once a day each.\r\n- Off after this upgrade: nothing is copied until you turn it on. See \u0022Artwork\u0022 in the README for the one-time server settings (Plex: Use local assets; Jellyfin: Save artwork into media folders off).\r\n- Purge artwork removes every image the plugin copied; Purge all now includes images.",
+      "is_meta": false,
+      "dependencies": [],
+      "archives": [
+        {
+          "runtime": "any",
+          "abstraction": "6.0.0",
+          "url": "https://github.com/atssuroe/shoko-scraper/releases/download/v1.6.0/ShokoScraper-v1.6.0-any.zip",
+          "checksum": "sha256:f211066b0cabf7c4b17573037c96b56eece9ea11a3c099db0f8f7255a1c168b7",
+          "packed_size": 281760,
+          "unpacked_size": 814537
+        }
+      ]
+    },
+    {
       "version": "1.5.0",
       "tag": "v1.5.0",
       "released_at": "2026-12-03T01:18:04.9747458Z",
