@@ -50,6 +50,14 @@ public sealed class SidecarWorker(
     {
         await WaitForServerStart(stoppingToken).ConfigureAwait(false);
         ApplyArtworkDefault();
+
+        // Rebuilds and audits run outside this loop; their re-checks come back here.
+        sync.RecheckSink = rechecks =>
+        {
+            foreach (var (key, after) in rechecks)
+                queue.Schedule(key, clock.GetUtcNow() + after);
+            Wake();
+        };
         _ = ledgerStore.Ledger;
         if (settings.Current is { Enabled: true, RebuildOnStartup: true })
         {

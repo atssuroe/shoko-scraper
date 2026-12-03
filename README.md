@@ -46,6 +46,10 @@ then install **Shoko Scraper** from *Browse* and restart Shoko when asked. Updat
    folder: the `.deps.json` inside makes Shoko load `ShokoScraper.Core.dll` with it.
 3. Start Shoko.
 
+**Going back to an older version:** 1.3 to 1.5 read the ledger and leave copied images alone (they stay on disk
+until you return to 1.6 or later and use *Purge artwork*); before 1.3 the ledger is set aside once artwork has been
+written, so every file counts as foreign until it is rewritten. Purge artwork before going back below 1.3.
+
 **Upgrading from a build before the rename** (folder `SidecarWriter`): delete that folder first. The plugin ID is
 the same, so your settings and ledger carry over, and files carrying the old `managed-by: shoko-sidecar-writer`
 marker are recognised and get the new marker on their next write.
@@ -290,6 +294,7 @@ UPDATE_GOLDEN=1 dotnet test tests/ShokoScraper.Core.Tests
 | v2 A2 — Image diff and ledger v2 | **done**: copy, hard link, stale, budget, purge and migration tests |
 | v2 A3 — Shoko images and the audit's artwork preview | **built**; dry runs of 5 real series to check |
 | v2 A4 — Artwork written by the worker | **built**: image events, download requests, budget, dashboard, Purge artwork; A-T1 to A-T6 to go |
+| v2 A5 — Hardening and release | **code done**: rebuild budget and re-checks, large-library test, release notes; A-T7 to A-T9 and v1 T1 to T11 to go |
 | Numbering modes N1 — core (TMDB, absolute, AniDB) | **done**: 16 golden cases, mode-switch test; not selectable yet (N3) |
 | Numbering modes N2 — resolver (absolute and AniDB numbers) | **built**: shown in the dry-run audit; check on real series |
 | Numbering modes N3 — setting, page, artwork | **built**; server checks N-T0 and acceptance N-T1/N-T2 to go |

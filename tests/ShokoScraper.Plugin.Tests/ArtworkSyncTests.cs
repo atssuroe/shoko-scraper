@@ -155,6 +155,22 @@ public partial class SidecarSyncTests : IDisposable
     }
 
     [Fact]
+    public async Task Rebuild_all_hands_copies_left_by_the_budget_to_the_worker()
+    {
+        var banner = ShokoImage("banner.jpg", 700 * 1024);
+        ShowPosters(ShokoImage("poster.jpg", 700 * 1024));
+        _tmdbShow.Setup(s => s.GetImages(It.Is<ImageFilteringOptions>(o => o.ImageType == ImageEntityType.Banner && o.LinkedEntityImages == false))).Returns([banner]);
+        _shoko.Metadata.Setup(m => m.GetAllShokoSeries()).Returns([_series.Object]);
+        _settings.Current = ArtworkOn(megabytes: 1);
+        var handed = new List<(string Key, TimeSpan After)>();
+        _sync.RecheckSink = handed.AddRange;
+
+        await _sync.RebuildAllAsync(null, default);
+
+        Assert.Contains(handed, recheck => recheck.Key == "show:tmdb:209867" && recheck.After == TimeSpan.FromSeconds(30));
+    }
+
+    [Fact]
     public async Task Purge_artwork_deletes_the_images_and_keeps_the_sidecars()
     {
         ShowPosters(ShokoImage("poster.jpg", 100));

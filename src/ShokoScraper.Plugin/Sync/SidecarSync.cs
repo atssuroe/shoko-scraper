@@ -112,6 +112,16 @@ public sealed class SidecarSync(
     private static readonly TimeSpan RequestInterval = TimeSpan.FromHours(24);
     private readonly HashSet<string> _linkWarned = new(StringComparer.Ordinal);
 
+    /// <summary>
+    ///   Where re-checks from a bulk run go (the worker's queue, set when it starts). A rebuild calls this class
+    ///   directly, not through the worker, so without it copies left by the budget would wait for an unrelated change.
+    /// </summary>
+    public Action<IReadOnlyList<(string Key, TimeSpan After)>>? RecheckSink { get; set; }
+
+    // The byte budget left during a bulk run: one budget for the whole run, not one per batch, so enabling artwork on a
+    // large library is spread over the worker's later passes instead of copied in one go (artwork bible, A-T7).
+    private long? _bulkBudgetLeft;
+
     /// <summary>Managed folders where hard links failed and stills were copied instead.</summary>
     public IReadOnlyCollection<string> LinkFallbackFolders
     {
@@ -169,6 +179,9 @@ public sealed class SidecarSync(
             var report = new StringBuilder();
             report.Append(CultureInfo.InvariantCulture, $"Shoko Scraper library audit, {clock.GetLocalNow():yyyy-MM-dd HH:mm:ss}. Nothing was written.\n");
             report.Append(CultureInfo.InvariantCulture, $"{summaries.Count} show(s): {summaries.Sum(s => s.Written)} file(s) to write, {summaries.Sum(s => s.Deleted)} to delete, {summaries.Sum(s => s.Unchanged + s.Adopted)} up to date, {summaries.Sum(s => s.Conflicts.Count)} conflict(s), {summaries.Count(s => s.Deferred)} deferred.\n");
+            var art = summaries.Select(s => s.Artwork).OfType<ArtworkRun>().ToList();
+            if (art.Count > 0)
+                report.Append(CultureInfo.InvariantCulture, $"Artwork: {art.Sum(a => a.Copied)} image(s) to copy ({art.Sum(a => a.BytesCopied) / 1048576.0:0.0} MB this pass, {art.Sum(a => a.Deferred)} more in later passes), {art.Sum(a => a.Linked)} hard link(s), {art.Sum(a => a.Deleted)} to delete, {art.Sum(a => a.Unchanged)} up to date; {art.Sum(a => a.Waiting)} slot(s) waiting for Shoko to download, {art.Sum(a => a.Empty)} with no image in Shoko.\n");
             foreach (var show in summaries.Where(s => s.Written + s.Deleted + s.Conflicts.Count + s.Failures.Count > 0 || s.Deferred).OrderBy(s => s.ShowKey, StringComparer.Ordinal))
             {
                 report.Append(CultureInfo.InvariantCulture, $"\n{show.ShowKey}: {(show.Deferred ? "deferred (pending files)" : $"{show.Written} to write, {show.Deleted} to delete, {show.Unchanged + show.Adopted} up to date")}\n");
@@ -267,15 +280,25 @@ public sealed class SidecarSync(
         var summaries = new Dictionary<string, ShowRunSummary>(StringComparer.Ordinal);
         var skipped = new Dictionary<string, SkippedFile>(StringComparer.Ordinal);
         progress?.Report(0);
-        for (var i = 0; i < batches.Count; i++)
+        _bulkBudgetLeft = (long)settings.Current.ArtworkMaxMbPerPass * 1024 * 1024;
+        try
         {
-            token.ThrowIfCancellationRequested();
-            var outcome = await SyncAsync(batches[i], dryRun, token).ConfigureAwait(false);
-            foreach (var show in outcome.Shows)
-                summaries[show.ShowKey] = show;
-            foreach (var file in outcome.Skipped)
-                skipped[file.Path] = file;
-            progress?.Report(100m * (i + 1) / batches.Count);
+            for (var i = 0; i < batches.Count; i++)
+            {
+                token.ThrowIfCancellationRequested();
+                var outcome = await SyncAsync(batches[i], dryRun, token).ConfigureAwait(false);
+                foreach (var show in outcome.Shows)
+                    summaries[show.ShowKey] = show;
+                foreach (var file in outcome.Skipped)
+                    skipped[file.Path] = file;
+                if (outcome.Rechecks is { Count: > 0 } rechecks && !(dryRun ?? settings.Current.DryRun))
+                    RecheckSink?.Invoke(rechecks);
+                progress?.Report(100m * (i + 1) / batches.Count);
+            }
+        }
+        finally
+        {
+            _bulkBudgetLeft = null;
         }
 
         var shows = summaries.Values.ToList();
@@ -309,7 +332,7 @@ public sealed class SidecarSync(
         var safety = new SafetyRules(includedRoots, rules);
         var excluded = new PathGlob(config.ExcludePathGlobs, rules);
         var fileMode = ParseFileMode(config.FileMode);
-        var budgetLeft = (long)config.ArtworkMaxMbPerPass * 1024 * 1024;
+        var budgetLeft = _bulkBudgetLeft ?? (long)config.ArtworkMaxMbPerPass * 1024 * 1024;
         var rechecks = new List<(string Key, TimeSpan After)>();
 
         // 1. Keys to AniDB entries and show keys, including every show an entry was written into before.
@@ -417,6 +440,8 @@ public sealed class SidecarSync(
             Log(summary, plan, dryRun);
         }
 
+        if (_bulkBudgetLeft is not null)
+            _bulkBudgetLeft = budgetLeft;
         if (changed)
             ledgerStore.Save();
         foreach (var summary in summaries)

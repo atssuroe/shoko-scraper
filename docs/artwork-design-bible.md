@@ -385,6 +385,13 @@ The same discipline as v1: each milestone's exit check passes before the next st
    empty slots, folders where hard links fell back to copies. An artwork failure is logged and never stops a show's
    sidecars.
 6. **A5 — Hardening and release (1–2 sessions).** A-T7 to A-T9, README additions from section 11, release notes (upgrade default off; no downgrade). *Exit:* all A-T and v1 T1–T11 pass on the NAS.
+   **Code side done 2026-12-03** (A-T1 to A-T9 and v1 T1 to T11 on the NAS to go): *Rebuild all* shares one copy budget
+   across the whole run and hands its re-checks to the worker (`SidecarSync.RecheckSink`), so enabling artwork on a
+   large library is spread over the worker's passes; before, a rebuild dropped them. `ArtworkScaleTests` runs the
+   offline half of A-T7 (100 shows, 2,000 episodes, every slot: finishes in budgeted passes, then a steady-state pass
+   reads no image byte and writes nothing). The library audit report counts artwork. README notes on going back to an
+   older version; `CHANGELOG.md` holds the 2.0 release notes (artwork off after an upgrade; no downgrade below 1.3
+   once artwork is written).
 7. **F0 — fanart.tv spike.** **Done 2026-12-02** from fanart.tv's OpenAPI specification (v3.2): endpoints, key rules and JSON shape are in `docs/shoko-api-notes.md` section 8. The first call with a real key is F-T1.
 8. **F1 — fanart.tv contributor (1 session).** **Built 2026-12-02**: `Core/Fanart` (parser, client), `Plugin/Fanart` (source, contributor, *Fetch fanart.tv Images* action), the settings and page fields, 45 tests. It does not depend on A1–A4: banners show up in Shoko's own Images tab as soon as it ships, so it can go out in a v1.x release before artwork files are written. *Exit:* F-T1 and F-T2 pass on a live server.
 9. **Later:** `nfoArtworkTags` if not done in A4; extrafanart and season backdrops; fanart.tv season art once its season numbering can be mapped (section 15).
