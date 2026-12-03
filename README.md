@@ -1,28 +1,48 @@
 # Shoko Scraper
 
-A Shoko Server 6.x plugin that writes Shoko's hash-verified identity for every anime file to plain sidecar
-files next to the media: `.plexmatch` for Plex and Kodi-style `.nfo` for Jellyfin (and Plex's NFO agent).
-Plex and Jellyfin then match by TMDB ID from files on disk, with no virtual file system and no plugin
-inside the media server.
+A Shoko Server 6 plugin that makes Plex, Jellyfin and Kodi show your anime library the way Shoko knows it: every
+file matched to the right show and episode, with the right artwork, from plain files written next to the media.
+No virtual file system and no plugin inside the media server.
 
-- **One show, proper seasons.** Several AniDB entries (seasons, cours, OVAs) land in one TMDB show with TMDB's
-  season and episode numbers, taken from the links Shoko already keeps.
-- **Event-driven and cheap.** Files are written when Shoko matches, moves, renames or deletes something, a few
-  seconds after the show goes quiet, and only when their content changed. Nothing runs while nothing happens.
-- **Safe.** The plugin only ever writes `.plexmatch` and `.nfo` files, only inside Shoko's managed folders, and only
-  overwrites or deletes files it wrote itself (they carry a `managed-by: shoko-scraper` marker and are recorded in a
-  ledger). Anything else is left alone and reported.
+Shoko already knows exactly what each file is, from its hash. Shoko Scraper writes that knowledge to disk:
 
-The full design is in [docs/design-bible.md](docs/design-bible.md) (written under the working name
-*Shoko Sidecar Writer*), and what was learned about Shoko 6.0's plugin API is in
-[docs/shoko-api-notes.md](docs/shoko-api-notes.md).
+- **Identity files.** A `.plexmatch` for Plex and Kodi-style `.nfo` files for Jellyfin, Kodi and Plex's NFO agent,
+  carrying the TMDB, TVDB, IMDb and AniDB IDs and the exact season and episode of every file. The media servers
+  match by ID instead of guessing from file names.
+- **Artwork.** The posters, backdrops, logos, banners, season posters and episode stills Shoko has downloaded,
+  copied next to the media under the names all three servers read. They follow the image you set as preferred in
+  Shoko, and update when Shoko gets a new one.
+- **Your choice of numbering.** TMDB seasons (several AniDB entries become one show with proper seasons), one
+  absolute number through the whole run, or AniDB's numbering with each AniDB entry its own show.
+- **fanart.tv banners.** With your own fanart.tv key, banners (and optionally logos, backgrounds and posters) are
+  added to Shoko for TMDB shows and films. A page in the plugin shows and chooses them, since Shoko's own *Images* tab
+  has no banners view.
+
+It is **event-driven**: files are written a few seconds after Shoko matches, moves, renames or deletes something,
+and only when their content changed; nothing runs while nothing happens. It is **safe**: it writes only inside
+Shoko's managed folders, never moves your files, and only overwrites or deletes files it wrote itself (recorded in a
+ledger, text files also marked `managed-by: shoko-scraper`). Anything else in the way is left alone and reported.
+
+```
+Anime/
+  Frieren - Beyond Journey's End/
+    .plexmatch  tvshow.nfo                        <- the show's IDs
+    poster.jpg  fanart.jpg  clearlogo.png  banner.jpg
+    season01-poster.jpg  season02-poster.jpg
+    Sousou no Frieren/                            <- AniDB entry = TMDB season 1
+      .plexmatch  season.nfo  Season01.jpg
+      [Group] Frieren - 01.mkv
+      [Group] Frieren - 01.nfo                    <- S01E01, TMDB and AniDB episode IDs
+      [Group] Frieren - 01-thumb.jpg              <- episode still (+ a Plex copy, hard-linked)
+    Sousou no Frieren (2026)/                     <- next AniDB entry = TMDB season 2
+```
 
 ## Requirements
 
 - Shoko Server **6.0+** with the bundled **TMDB plugin** enabled and auto-linking on
-- Plex Media Server **1.25.9+** (`.plexmatch`) or **1.43.1+** (NFO agent), and/or Jellyfin
-- Shoko must see the media read-write, under the same file names the media servers see
-  (folder prefixes may differ between containers; file names must not)
+- One or more of: Plex Media Server **1.25.9+** (`.plexmatch`) or **1.43.1+** (NFO agent), Jellyfin, Kodi
+- Shoko must see the media read-write, under the same file names the media servers see (folder prefixes may differ
+  between containers; file names must not)
 
 ## Install
 
@@ -34,7 +54,8 @@ In Shoko: *Settings → Plugins → Repositories*, add
 https://raw.githubusercontent.com/atssuroe/shoko-scraper/metadata/manifest.json
 ```
 
-then install **Shoko Scraper** from *Browse* and restart Shoko when asked. Updates show up there too.
+then install **Shoko Scraper** from *Browse* and restart Shoko when asked. Updates show up there too (GitHub can
+take a few minutes to serve a new release's entry).
 
 ### By hand
 
@@ -46,60 +67,105 @@ then install **Shoko Scraper** from *Browse* and restart Shoko when asked. Updat
    folder: the `.deps.json` inside makes Shoko load `ShokoScraper.Core.dll` with it.
 3. Start Shoko.
 
-**Going back to an older version:** 1.3 to 1.5 read the ledger and leave copied images alone (they stay on disk
-until you return to 1.6 or later and use *Purge artwork*); before 1.3 the ledger is set aside once artwork has been
-written, so every file counts as foreign until it is rewritten. Purge artwork before going back below 1.3.
-
-**Upgrading from a build before the rename** (folder `SidecarWriter`): delete that folder first. The plugin ID is
-the same, so your settings and ledger carry over, and files carrying the old `managed-by: shoko-sidecar-writer`
-marker are recognised and get the new marker on their next write.
-
-## First run
+## Getting started
 
 The plugin has its own page: *Settings → Plugins → Shoko Scraper* in the Web UI, or
 `http://<shoko>:8111/plugin/shoko-scraper` (admins only). Writing is on by default, so before anything else:
 
-1. Turn off Jellyfin's own NFO saver for these libraries (see below), or the two will overwrite each other.
+1. Set up the media servers (next section). Above all, turn off Jellyfin's own NFO and artwork savers for these
+   libraries, or the two will overwrite each other.
 2. On the plugin page tick **Dry run** and save.
 3. Click **Audit library**, then **View last library audit**, and **Show details** under *Library*. Check the
    numbers, the files that would not be written and why, and any shows without a show folder.
-4. Untick **Dry run**, save, and click **Rebuild all**. A second **Rebuild all** should write nothing.
+4. Pick a series under **Dry-run audit**: it shows every file the plugin would write for that series and its whole
+   TMDB show, with the exact content, each file's number in all three numberings, and the artwork it would copy
+   (which image, from where, and why).
+5. Untick **Dry run**, save, and click **Rebuild all**. A second **Rebuild all** should write nothing.
 
-To check a single series, use **Dry-run audit** on the same page: it shows every file it would write, with the
-exact content, for that series and every AniDB entry on the same TMDB show. Its *Artwork* section previews the images v2 will
-copy, following the *Artwork* settings, and what a real pass would copy, link or leave alone.
+Artwork is **on for a new install** and **off after an upgrade** from an older version, so an update never starts
+copying unasked; turn it on under *Artwork → Write artwork*. A large library fills in over several passes.
+
+## Media server setup
+
+Point every server at the real media folders, never at a VFS folder.
+
+### Plex
+
+- Library type **TV Shows**, scanner **Plex TV Series**, agent **Plex Series**. Films go in a separate **Movies**
+  library with **Plex Movie**.
+- Episode ordering (library, *Advanced*): **The Movie Database (Aired)**, so Plex numbers episodes the way the
+  plugin writes them. If a show uses another TMDB ordering in Shoko, set the same ordering on that show in Plex.
+- Artwork: library *Advanced* → **Use local assets: on**. Shows that already have a poster picked need one *Refresh
+  Metadata* to switch to the local file.
+- Turn on *Scan my library automatically* and *Run a partial scan when changes are detected*.
+- Alternative: agent **Plex NFO Series** (PMS 1.43.1+) reads the NFO files instead. Pick one per library, and set
+  *Plex agent* to *Plex NFO agent* in the plugin's Artwork settings.
+- If you used Shoko Relay: remove its provider and its `!ShokoRelayVFS` folders from these libraries.
+
+### Jellyfin
+
+- Library type **Shows** (and **Movies** for films), pointed at the real anime folders.
+- Metadata downloaders: **TheMovieDb** enabled and first. The AniDB plugin is needed only for shows with no TMDB
+  link, and for AniDB numbering (or use NFO content *Full*, so titles come from Shoko).
+- **Metadata savers: Nfo off** and **Save artwork into media folders: off**. Otherwise Jellyfin rewrites the
+  plugin's files, or writes its own `poster.jpg` beside them, and the plugin reports them as conflicts.
+- Turn on real-time monitoring so new files are picked up quickly. Existing items need *Refresh metadata → Replace
+  existing images* once after artwork is turned on.
+- If you used Shokofin: remove it from these libraries (or make new ones) so its VFS is not built.
+
+### Kodi
+
+- Add the folder as TV shows (and movies) with the TMDB scraper or *Local information only*, NFO reading on. Kodi
+  takes local art by these names on scan; *Refresh* an already-scanned show once.
+
+### Shoko
+
+- *Settings → Metadata* image settings decide what Shoko downloads, and so what the plugin can copy: enable posters,
+  backdrops, logos and episode thumbnails with at least one each, or those artwork slots stay empty.
+
+## Folder layout
+
+The plugin adapts to your folders and never moves files, but every server treats the folder directly under the
+library as the series, so the best layout is **one folder per TMDB show**, with one subfolder per AniDB entry (as in
+the example at the top). A single-season show can simply be `Anime/<Show>/<files>`.
+
+When a show's entries sit in separate top-level folders, each folder is treated as its own show: Plex merges them by
+ID, but Jellyfin shows one series per folder, and only episode stills are copied there. The plugin page lists such
+shows under *Library*. (With AniDB numbering this top-level layout is the right one; see below.)
+
+## What gets written
+
+| File | Where | For |
+|---|---|---|
+| `.plexmatch` | the show folder (IDs, title, year) and each folder with episodes (`ep:` lines with exact file names) | Plex |
+| `tvshow.nfo` | the show folder | Jellyfin, Kodi, Plex NFO agent |
+| `season.nfo` | each AniDB entry folder that is exactly one season | Jellyfin, Kodi |
+| `<video name>.nfo` | next to each episode; one `<episodedetails>` per episode for multi-episode files | Jellyfin, Kodi, Plex NFO agent |
+| `movie.nfo` (+ `.plexmatch`) | a film's own folder; `<video name>.nfo` when the folder is shared | all |
+| `poster`, `fanart`, `clearlogo.png`, `banner` | the show folder, and a film's own folder | all |
+| `season01-poster`, `season-specials-poster` | the show folder | all |
+| `Season01` | an AniDB entry folder that is exactly one season | Plex |
+| `<video name>-thumb` and `<video name>` | beside each episode (the second a hard link to the first) | Jellyfin and Kodi; Plex |
+
+Numbers come from Shoko's TMDB episode links (and the show's preferred TMDB ordering). Files of series with no TMDB
+link at all are written with AniDB numbering; an episode Shoko has not linked yet in a linked show is left unwritten
+until it is, so AniDB numbers never land inside a TMDB show. Images are copied as Shoko stored them, never resized or
+converted; only JPEG and PNG are written.
 
 ## Artwork
 
-With *Settings → Artwork → Write artwork* on, the plugin copies the images Shoko has **already downloaded** next to the
-media, under names Plex, Jellyfin and Kodi all read ([design](docs/artwork-design-bible.md)). It never downloads from a
-site itself: an image Shoko has not downloaded yet is requested from Shoko (at most once a day) and copied when it
-arrives. Nothing is resized or converted; only JPEG and PNG are written.
+With *Write artwork* on, the plugin copies the images Shoko has **already downloaded**
+([design](docs/artwork-design-bible.md)). It never downloads from a site itself: an image Shoko has not downloaded
+yet is requested from Shoko (at most once a day) and copied when it arrives.
 
-| File | Where |
-|---|---|
-| `poster`, `fanart`, `clearlogo.png`, `banner` | the show folder (and a film's own folder) |
-| `season01-poster`, `season-specials-poster` | the show folder |
-| `Season01` (Plex) | an AniDB entry folder that is exactly one season |
-| `<video>-thumb` (Jellyfin, Kodi) and `<video>` (Plex, a hard link to it) | beside each episode |
-
-- **Art source:** *Shoko* uses what Shoko shows (set a poster as preferred in Shoko and it follows); *TMDB* or *AniDB*
-  prefer that site's images. The plugin page's *Images* view shows every image, banners included.
-- **Off by default after an upgrade**, on for a new install, so an update never starts copying unasked. Turning it off
-  leaves copied images in place; *Purge artwork* removes them (images you replaced by hand stay).
+- **Art source:** *Shoko* uses what Shoko shows (set a poster as preferred in Shoko and it follows); *TMDB* or
+  *AniDB* prefer that site's images. A show's poster is the TMDB show's; an AniDB entry's picture is that season's
+  poster. The plugin page's **Images** view shows every image of a series, banners included, and sets the preferred
+  one.
 - A large library is filled over several passes (*Most MB copied per pass*, 200 by default). The dashboard shows the
   files, their size, slots still waiting for Shoko, and slots Shoko has no image for.
-- Images you put there yourself (or Jellyfin's image saver) are never overwritten; they are listed as conflicts.
-
-One-time setup on the servers:
-
-- **Plex:** library *Advanced* → **Use local assets: on**. Shows that already have a poster picked need one
-  *Refresh Metadata*. With the Plex NFO agent, set *Plex agent* to *Plex NFO agent* in the plugin's Artwork settings.
-- **Jellyfin:** library → **Save artwork into media folders: off** (otherwise it writes its own `poster.jpg` beside
-  the plugin's). Existing items need *Refresh metadata → Replace existing images* once.
-- **Kodi:** scan as usual with NFO reading on; *Refresh* an already-scanned show once.
-- **Shoko:** *Settings → Metadata* image settings decide what Shoko downloads: enable posters, backdrops, logos (and
-  episode thumbnails) with at least one each, or those slots stay empty.
+- Images you put there yourself (or another tool's) are never overwritten; they are listed as conflicts. Turning
+  artwork off leaves copied images in place; **Purge artwork** removes them (images you replaced by hand stay).
 
 ## Episode numbering
 
@@ -114,88 +180,28 @@ One-time setup on the servers:
 
 - In **AniDB** mode, keep each AniDB entry's folder directly in the library (`Anime/Sousou no Frieren/`,
   `Anime/Sousou no Frieren (2026)/`): Jellyfin takes the folder under the library for the series, and Plex still
-  merges the folders into one TMDB show by ID. Entries nested in a show folder get a warning.
+  merges the folders into one TMDB show by ID. Each entry folder gets its own show art. Entries nested in a show
+  folder get a warning.
 - Specials keep TMDB's season 0 in absolute mode; in AniDB mode they are AniDB's specials (`S1` is `S00E01`), with
   credits and trailers after them when *Credits, trailers and other extras* is *As specials*.
 - After switching, refresh the library in Jellyfin and Kodi with *Replace all metadata*: episodes they already placed
   keep their old numbers otherwise. The plugin rewrites every NFO on its next pass and moves `tvshow.nfo` where needed.
-- The plugin page lists what the chosen mode needs under *Status*, and the dry-run audit shows every file's number in
-  all three modes.
+- The plugin page lists what the chosen mode needs under *Status*.
 
-## fanart.tv banners (optional)
+## fanart.tv (optional)
 
 TMDB has few banners, so the plugin can add fanart.tv's to Shoko. It tells Shoko which images fanart.tv has for each
-TMDB show and movie, and Shoko downloads them like its own: they appear in the series' *Images* tab, where you can
-set one as preferred.
+TMDB show and film, and Shoko downloads them like its own: they appear in the series' images, where you can set one
+as preferred, and with *Write artwork* on the chosen banner becomes the show's `banner.jpg`.
 
 1. On [fanart.tv](https://fanart.tv/get-an-api-key/), sign in and copy your **personal API key**.
 2. Paste it under *fanart.tv* on the plugin page and save. The key is sent only to fanart.tv and is never shown again,
    by the plugin page or by Shoko's own settings API.
 3. Click **Fetch fanart.tv images** once. New shows get theirs whenever Shoko refreshes their images.
 
-Shoko 6.0's own *Images* tab has no Banners view, so the plugin page has one: search a series, click **Images**,
-and pick a tab (Banners, Posters, Backdrops, Logos, Discs). **Set as preferred** there does what Shoko's *Set As
-Preferred* does, and v2 will follow that choice when it writes `banner.jpg`. An image Shoko has not downloaded yet has a
-**Download** button.
-
 Banners only by default; logos, backgrounds and posters can be ticked too. fanart.tv shows a new image to personal
 keys after 2 days. The images go through Shoko's image settings for the *fanart.tv* source (banners are on by
-default). With *Write artwork* on, the chosen banner is copied to the show folder as `banner.jpg`.
-
-## Media server setup
-
-Point both servers at the real media folders, never at a VFS folder.
-
-### Plex
-
-- Library type **TV Shows**, scanner **Plex TV Series**, agent **Plex Series**. Films go in a separate **Movies**
-  library with **Plex Movie**.
-- Episode ordering (library, *Advanced*): **The Movie Database (Aired)**, so Plex numbers episodes the way the
-  plugin writes them. If a show uses another TMDB ordering in Shoko, set the same ordering on that show in Plex.
-- Turn on *Scan my library automatically* and *Run a partial scan when changes are detected*.
-- Alternative: agent **Plex NFO Series** (PMS 1.43.1+) reads the NFO files instead. Pick one per library.
-- If you used Shoko Relay: remove its provider and its `!ShokoRelayVFS` folders from these libraries.
-
-### Jellyfin
-
-- Library type **Shows** (and **Movies** for films), pointed at the real anime folders.
-- Metadata downloaders: **TheMovieDb** enabled and first. The AniDB plugin is optional, only for shows with no
-  TMDB link (written with AniDB IDs).
-- **Metadata savers: Nfo off.** Otherwise Jellyfin rewrites the plugin's files and the plugin reports them as
-  conflicts.
-- Turn on real-time monitoring so new sidecars are picked up quickly.
-- If you used Shokofin: remove it from these libraries (or make new ones) so its VFS is not built.
-
-### Folder layout
-
-The plugin adapts to your folders and never moves files, but both servers treat the folder directly under the
-library as the series, so the best layout is **one folder per TMDB show**:
-
-```
-Anime/
-  Frieren - Beyond Journey's End/        <- show files: tvshow.nfo, .plexmatch with the IDs
-    Sousou no Frieren/                   <- one AniDB entry = TMDB season 1: season.nfo
-      Frieren - 01.mkv  (+ .nfo)
-    Sousou no Frieren (2026)/            <- next AniDB entry = TMDB season 2
-```
-
-A single-season show can simply be `Anime/<Show>/<files>`. When a show's entries sit in separate top-level
-folders, each folder is treated as its own show: Plex merges them by ID, but Jellyfin shows one series per folder.
-The plugin page lists such shows under *Library*.
-
-## What gets written
-
-| File | Where | For |
-|---|---|---|
-| `.plexmatch` | the show folder (IDs, title, year) and each folder with episodes (`ep:` lines with exact file names) | Plex |
-| `tvshow.nfo` | the show folder | Jellyfin, Plex NFO agent |
-| `season.nfo` | each AniDB entry folder that is exactly one TMDB season | Jellyfin |
-| `<video name>.nfo` | next to each episode; one `<episodedetails>` per episode for multi-episode files | Jellyfin, Plex NFO agent |
-| `movie.nfo` (+ `.plexmatch`) | a film's own folder; `<video name>.nfo` when the folder is shared | both |
-
-Numbers come from Shoko's TMDB episode links (and the show's preferred TMDB ordering). Files of series with no TMDB
-link at all are written with AniDB numbering; an episode Shoko has not linked yet in a linked show is left
-unwritten until it is, so AniDB numbers never land inside a TMDB show.
+default).
 
 ## Settings
 
@@ -205,16 +211,17 @@ On the plugin page. The ones worth knowing:
 |---|---|---|
 | Dry run | off | Logs and reports every change, writes nothing |
 | Write .plexmatch / Write NFO | on / on | Turn either output off; files already written are removed |
-| Episode numbering | TMDB seasons | TMDB seasons, absolute, or AniDB (see above) |
+| Episode numbering | TMDB seasons | TMDB seasons, absolute, or AniDB |
 | NFO content | Identity only | *Full* adds plots, air dates and special placement |
 | Fall back to AniDB numbering | on | For series with no TMDB link at all |
 | Wait for TMDB links | 10 min | How long a newly matched file waits for Shoko to link it to TMDB |
 | Use the preferred TMDB ordering | on | Follow the show's TMDB episode group set in Shoko |
 | Only these managed folders / Never write into | all / none | Keep the plugin out of drop or staging folders |
 | File mode | inherit | e.g. `0664` when the media server runs as another user (Docker) |
-| Write artwork | off after an upgrade, on for a new install | Copy Shoko's images next to the media (see Artwork) |
+| Write artwork | on for a new install, off after an upgrade | Copy Shoko's images next to the media |
 | Art source | Shoko | Shoko, TMDB or AniDB images first |
-| fanart.tv: personal API key | not set | Turns on fanart.tv images in Shoko (see above) |
+| For Plex / Jellyfin / Kodi, Plex agent | all / Plex Series | Which servers' image names to write |
+| fanart.tv: personal API key | not set | Turns on fanart.tv images in Shoko |
 | fanart.tv: banners / logos / backgrounds / posters | on / off / off / off | Which fanart.tv images Shoko gets |
 
 Saving a setting that changes what is written re-renders every series (the fanart.tv settings do not).
@@ -223,19 +230,67 @@ Saving a setting that changes what is written re-renders every series (the fanar
 
 - **Logs:** every line starts with `Shoko Scraper:`. Writes, deletes and conflicts are at Information or Warning;
   per-event detail is at Debug.
-- **A conflict on `tvshow.nfo`** usually means Jellyfin's NFO saver or another tool wrote it. Delete the file (or
-  turn the other writer off) and the next change to the show writes the plugin's own.
+- **A conflict on `tvshow.nfo` or `poster.jpg`** usually means Jellyfin's NFO or artwork saver, or another tool,
+  wrote it. Delete the file (or turn the other writer off) and the next change to the show writes the plugin's own.
+- **Artwork slots stay empty:** Shoko has no image of that type, or has not downloaded it yet. Check Shoko's image
+  settings; the dashboard counts both.
 - **No fanart.tv images:** look for `fanart.tv refused the API key` in the log (re-enter the key), check that the
   show has a TMDB link (fanart.tv is asked by TMDB ID), and that Shoko's image settings for the *fanart.tv* source
   download banners. A show fanart.tv does not know simply gets none.
-- **Artwork slots stay empty:** Shoko has no image of that type, or has not downloaded it. Check Shoko's image
-  settings; the dashboard counts both. A `poster.jpg` the plugin did not write is a conflict and is left alone.
-- **Remove everything the plugin wrote:** **Purge all** on the plugin page. Files you edited by hand (marker
-  removed) are left in place.
-- **Known limits:** a folder holding two different shows gets per-episode NFO files but no `.plexmatch`; a video
-  file name starting with a space relies on Plex keeping that space in its `ep:` line.
+- **Remove everything the plugin wrote:** **Purge all** on the plugin page (**Purge artwork** for the images
+  only). Files you edited or replaced by hand are left in place.
+- **Known limits:** a folder holding two different shows gets per-episode NFO files and stills but no `.plexmatch`
+  or show art; a video file name starting with a space relies on Plex keeping that space in its `ep:` line.
 
-## Releasing
+## Upgrading and going back
+
+- **Going back to an older version:** 1.3 to 1.5 read the ledger and leave copied images alone (they stay on disk
+  until you return to 1.6 or later and use *Purge artwork*); before 1.3 the ledger is set aside once artwork has been
+  written, so every file counts as foreign until it is rewritten. Purge artwork before going back below 1.3.
+- **From a build before the rename** (folder `SidecarWriter`): delete that folder first. The plugin ID is the same,
+  so your settings and ledger carry over, and files carrying the old `managed-by: shoko-sidecar-writer` marker are
+  recognised and get the new marker on their next write.
+- What changed in each release: [CHANGELOG.md](CHANGELOG.md).
+
+## License
+
+[MIT](LICENSE): use, copy, change and share it as you like, keeping the copyright notice. Parts adapted from other
+projects are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+
+---
+
+## For contributors
+
+### Design documents
+
+- [docs/design-bible.md](docs/design-bible.md): identity files (written under the working name *Shoko Sidecar
+  Writer*)
+- [docs/artwork-design-bible.md](docs/artwork-design-bible.md): artwork and the fanart.tv contributor
+- [docs/numbering-modes-design.md](docs/numbering-modes-design.md): TMDB, absolute and AniDB numbering
+- [docs/shoko-api-notes.md](docs/shoko-api-notes.md): what was learned about Shoko 6.0's plugin API and fanart.tv's
+- [docs/milestones.md](docs/milestones.md): build milestones and their state
+
+### Development
+
+```bash
+dotnet test ShokoScraper.slnx
+```
+
+| Path | What |
+|---|---|
+| `src/ShokoScraper.Core` | Model, layout planner, numbering, `.plexmatch` and NFO renderers, artwork selector and planner, diff engines, debounce queue, ledger, fanart.tv client. No Shoko reference (a test enforces it) |
+| `src/ShokoScraper.Plugin` | Shoko-facing half: identity and artwork resolvers, show collector, event bridge, worker, bulk actions, fanart.tv contributor, the plugin page and its API |
+| `tests/ShokoScraper.Core.Tests` | Golden tests (`Golden/<case>/input.json` → exact bytes in `expected/`; `ArtworkGolden/<case>` → planned artwork in `expected.txt`) and unit tests |
+| `tests/ShokoScraper.Plugin.Tests` | Resolver, collector and end-to-end sync tests on fake Shoko data and an in-memory disk |
+| `spike/ApiSpike` | Compiles every Shoko API the plugin uses, so a breaking change in `Shoko.Abstractions` shows up there first |
+
+After a deliberate change to rendered output, regenerate the golden files and review the diff before committing:
+
+```bash
+UPDATE_GOLDEN=1 dotnet test tests/ShokoScraper.Core.Tests
+```
+
+### Releasing
 
 Either publish a GitHub release with a **version tag** like `v1.0.0`, or push an annotated version tag, whose
 message becomes the release notes:
@@ -252,49 +307,3 @@ Other tags, such as `latest`, are refused. A tag with a suffix such as `v1.1.0-b
 a pre-release. The `release` workflow runs the tests, builds the zip with `shoko-build`, creates the release if the tag
 was pushed, attaches the zip, and records it in `manifest.json` on the `metadata` branch, which is what Shoko's plugin
 browser reads.
-
-## License
-
-[MIT](LICENSE): use, copy, change and share it as you like, keeping the copyright notice. Parts adapted from other
-projects are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
-
-## Development
-
-```bash
-dotnet test ShokoScraper.slnx
-```
-
-| Path | What |
-|---|---|
-| `src/ShokoScraper.Core` | Model, layout planner, `.plexmatch` and NFO renderers, artwork selector and planner, diff engine, debounce queue, ledger, fanart.tv client. No Shoko reference (a test enforces it) |
-| `src/ShokoScraper.Plugin` | Shoko-facing half: identity resolver, show collector, event bridge, worker, bulk actions, the plugin page and its API |
-| `tests/ShokoScraper.Core.Tests` | Golden tests (`Golden/<case>/input.json` → exact bytes in `expected/`; `ArtworkGolden/<case>` → planned artwork in `expected.txt`) and unit tests |
-| `tests/ShokoScraper.Plugin.Tests` | Resolver, collector and end-to-end sync tests on fake Shoko data and an in-memory disk |
-| `spike/ApiSpike` | Compiles every Shoko API the plugin uses, so a breaking change in `Shoko.Abstractions` shows up there first |
-
-After a deliberate change to rendered output, regenerate the golden files and review the diff before committing:
-
-```bash
-UPDATE_GOLDEN=1 dotnet test tests/ShokoScraper.Core.Tests
-```
-
-### Milestones
-
-| Milestone | State |
-|---|---|
-| M0 — API spike | **done** |
-| M1 — Shoko-free core | **done** |
-| M2 — Plugin skeleton loading in Shoko 6 | **done**, checked on a live server |
-| M3 — Identity resolver and dry-run audit | **done**, 5 real series audited |
-| M4 — Worker, writes, bulk actions | **done**, owner's acceptance run good (2026-12-02) |
-| M5 — Hardening and release (with the v1.1 dashboard folded in) | **built**: library dashboard, setup guide, release pipeline; acceptance tests T3, T4, T8, T10, T11 and the first release to go |
-| v2 A0 — Artwork API and naming spike ([artwork bible](docs/artwork-design-bible.md)) | **done** |
-| v2 F0/F1 — fanart.tv image contributor | **done** (F-T1 passed live) |
-| v2 A1 — Artwork core: image selector and planner | **done**: 21 planner golden cases, selector and v1-contract tests |
-| v2 A2 — Image diff and ledger v2 | **done**: copy, hard link, stale, budget, purge and migration tests |
-| v2 A3 — Shoko images and the audit's artwork preview | **done** |
-| v2 A4 — Artwork written by the worker | **done**: A-T1 to A-T6 passed |
-| v2 A5 — Hardening and release | **done**: A-T7 to A-T9 and v1 T1 to T11 passed; **v2.0.0 released 2026-12-03** |
-| Numbering modes N1 — core (TMDB, absolute, AniDB) | **done**: 16 golden cases, mode-switch test; not selectable yet (N3) |
-| Numbering modes N2 — resolver (absolute and AniDB numbers) | **built**: shown in the dry-run audit; check on real series |
-| Numbering modes N3 — setting, page, artwork | **built**; server checks N-T0 and acceptance N-T1/N-T2 to go |
