@@ -113,7 +113,7 @@ internal sealed class FakeShoko
         return episode;
     }
 
-    public static IEpisodeOrderingInformation Place(int? season, int episode, bool isDefault, string orderingSource = "tmdb", int? airsBeforeSeason = null, int? airsBeforeEpisode = null)
+    public static IEpisodeOrderingInformation Place(int? season, int episode, bool isDefault, string orderingSource = "tmdb", int? airsBeforeSeason = null, int? airsBeforeEpisode = null, int? absolute = null)
     {
         var place = new Mock<IEpisodeOrderingInformation> { DefaultValue = DefaultValue.Empty };
         place.Setup(p => p.SeasonNumber).Returns(season);
@@ -123,11 +123,12 @@ internal sealed class FakeShoko
         place.Setup(p => p.OrderingID).Returns(new MetadataGuid(MetadataSource.Parse(orderingSource, null), MetadataEntityType.Ordering, "group-1"));
         place.Setup(p => p.AirsBeforeSeasonNumber).Returns(airsBeforeSeason);
         place.Setup(p => p.AirsBeforeEpisodeNumber).Returns(airsBeforeEpisode);
+        place.Setup(p => p.AbsoluteEpisodeNumber).Returns(absolute);
         return place.Object;
     }
 
     /// <summary>A TMDB episode entity as the store holds it.</summary>
-    public static IEpisode TmdbEpisode(int showId, int season, int number, string? title = null, IEpisodeOrderingInformation? preferred = null, bool preferredIsMissing = false, int? airsBeforeSeason = null, int? airsBeforeEpisode = null)
+    public static IEpisode TmdbEpisode(int showId, int season, int number, string? title = null, IEpisodeOrderingInformation? preferred = null, bool preferredIsMissing = false, int? airsBeforeSeason = null, int? airsBeforeEpisode = null, int? absolute = null)
     {
         var defaultPlace = Place(season, number, isDefault: true, airsBeforeSeason: airsBeforeSeason, airsBeforeEpisode: airsBeforeEpisode);
         var episode = new Mock<IEpisode> { DefaultValue = DefaultValue.Empty };
@@ -140,6 +141,7 @@ internal sealed class FakeShoko
         episode.Setup(e => e.Orderings).Returns([defaultPlace]);
         episode.Setup(e => e.PreferredOrdering).Returns(preferredIsMissing ? null : preferred ?? defaultPlace);
         episode.Setup(e => e.AirDate).Returns(new DateOnly(2023, 9, 29));
+        episode.Setup(e => e.AbsoluteEpisodeNumber).Returns(absolute);
         return episode.Object;
     }
 

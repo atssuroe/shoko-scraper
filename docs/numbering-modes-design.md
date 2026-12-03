@@ -177,6 +177,12 @@ files must stay byte-identical.
    not directly in its library folder gets the N-T0c warning.
 3. **N2 — Resolver.** Absolute numbers from the ordering in use, AniDB numbering and types, the counting fallback.
    *Exit:* the dry-run audit shows all three numberings for the owner's test series.
+   **Built 2026-12-03** (exit check on the live server to go): `IdentityResolver` fills `EpisodeRef.Absolute` from the
+   place each episode is numbered in (Shoko's number for that place, else the episode's own under the default ordering,
+   else counted from the ordering's regular episodes, cached for ten minutes and noted), and `FileIdentity.Anidb` for
+   every TMDB-numbered file (the entry as show, AniDB's numbers and extras order, each episode's first TMDB episode ID
+   kept). The dry-run audit adds a line per file: `absolute: S01E1000; AniDB: S01E1000 of "One Piece"`. Writing still
+   uses TMDB numbering until N3 adds the setting.
 4. **N3 — Settings, page, dashboard, artwork, README.** *Exit:* N-T1 and N-T2 pass, and the artwork contract test
    (`ArtworkContractTests`) runs in every numbering mode: it is pinned to TMDB numbering until the artwork planner
    follows AniDB numbering's entry folders.

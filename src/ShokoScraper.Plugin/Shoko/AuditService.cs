@@ -73,6 +73,8 @@ public sealed class AuditService(
                 .ThenBy(r => r.Identity.VideoPath, StringComparer.Ordinal))
             {
                 report.Append(CultureInfo.InvariantCulture, $"{Describe(resolution.Identity)}\n    {resolution.Identity.VideoPath}\n");
+                if (OtherNumberings(resolution.Identity) is { } other)
+                    report.Append(CultureInfo.InvariantCulture, $"    {other}\n");
                 foreach (var note in resolution.Notes)
                     report.Append(CultureInfo.InvariantCulture, $"    note: {note}\n");
             }
@@ -174,6 +176,23 @@ public sealed class AuditService(
             parts.Add($"{size / 1024.0:0} KB");
         parts.Add("image " + image.ImageId);
         return string.Join(", ", parts);
+    }
+
+    /// <summary>How the file would be numbered in the other numbering modes (numbering-modes design, milestone N2).</summary>
+    internal static string? OtherNumberings(FileIdentity identity)
+    {
+        if (identity.Kind != MediaKind.Episode || identity.Source != IdentitySource.Tmdb || identity.Episodes.Count == 0)
+            return null;
+
+        string Show(NumberingMode mode)
+        {
+            var numbered = Numbering.Apply([identity], mode).Files[0];
+            return numbered.Kind == MediaKind.Episode
+                ? string.Join(" ", EpisodeNumbering.Tokens(numbered.Episodes)) + (mode == NumberingMode.Anidb ? $" of \"{numbered.Show.Title}\"" : "")
+                : "not possible: " + numbered.SkipReason;
+        }
+
+        return $"absolute: {Show(NumberingMode.Absolute)}; AniDB: {Show(NumberingMode.Anidb)}";
     }
 
     private static string Describe(FileIdentity identity)

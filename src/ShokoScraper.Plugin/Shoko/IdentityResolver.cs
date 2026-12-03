@@ -105,7 +105,10 @@ public sealed class IdentityResolver(IMetadataService metadataService, TimeProvi
         var linked = candidates.Select(episode => (Episode: episode, Links: EpisodeLinks(episode))).ToList();
 
         if (linked.Any(pair => pair.Links.Count > 0))
-            return FromTmdbEpisodes(context, series, linked, inGrace);
+        {
+            var identity = FromTmdbEpisodes(context, series, linked, inGrace);
+            return identity.Kind == MediaKind.Episode ? identity with { Anidb = AnidbViewOf(context, series, linked) } : identity;
+        }
 
         var movieLink = candidates
             .SelectMany(episode => episode.GetMetadataMovieCrossReferences(MetadataSource.TMDB))
@@ -167,7 +170,7 @@ public sealed class IdentityResolver(IMetadataService metadataService, TimeProvi
     }
 
     /// <summary>The TMDB season and episode for one link, honouring the preferred ordering when asked to.</summary>
-    private static EpisodeRef? Number(Context context, IShokoEpisode episode, IMetadataEpisodeCrossReference link)
+    private EpisodeRef? Number(Context context, IShokoEpisode episode, IMetadataEpisodeCrossReference link)
     {
         var tmdbEpisode = link.Provider as IEpisode;
         int? season = link.SeasonNumber ?? tmdbEpisode?.SeasonNumber;
@@ -201,6 +204,7 @@ public sealed class IdentityResolver(IMetadataService metadataService, TimeProvi
         }
 
         var details = (IEpisode?)tmdbEpisode ?? episode;
+        var absolute = seasonNumber == 0 ? null : AbsoluteNumber(context, link, tmdbEpisode, place);
         return new EpisodeRef(
             seasonNumber,
             episodeNumber,
@@ -210,7 +214,69 @@ public sealed class IdentityResolver(IMetadataService metadataService, TimeProvi
             details.AirDate ?? episode.AirDate,
             details.PreferredOverview?.Value ?? episode.PreferredOverview?.Value,
             seasonNumber == 0 ? place?.AirsBeforeSeasonNumber : null,
-            seasonNumber == 0 ? place?.AirsBeforeEpisodeNumber : null);
+            seasonNumber == 0 ? place?.AirsBeforeEpisodeNumber : null,
+            absolute);
+    }
+
+    /// <summary>
+    ///   The episode's number across the run, in the ordering it is numbered with (numbering-modes design, section 3):
+    ///   Shoko's own for that place, else the episode's (the default ordering's source number), else counted from the
+    ///   ordering's regular episodes in season and episode order. TMDB rarely numbers absolutely, so counting is
+    ///   common for the default ordering; an episode group (Continuous) has Shoko's numbers.
+    /// </summary>
+    private int? AbsoluteNumber(Context context, IMetadataEpisodeCrossReference link, IEpisode? tmdbEpisode, IEpisodeOrderingInformation? place)
+    {
+        if (place?.AbsoluteEpisodeNumber is { } fromPlace)
+            return fromPlace;
+        if ((place is null || place.IsDefault) && tmdbEpisode?.AbsoluteEpisodeNumber is { } fromEpisode)
+            return fromEpisode;
+
+        var show = place?.Series ?? metadataService.GetSeries(link.ProviderParentID!);
+        var ordering = show is null ? null
+            : place is null || place.IsDefault ? show.Orderings?.FirstOrDefault(candidate => candidate.IsDefault)
+            : show.Orderings?.FirstOrDefault(candidate => candidate.ID == place.OrderingID);
+        if (ordering is null || CountedNumbers(ordering) is not { } numbers || !numbers.TryGetValue(link.ProviderID!.ID, out var counted))
+        {
+            context.Note($"TMDB episode {link.ProviderID!.ID} has no absolute number and its ordering cannot be counted; absolute numbering skips the file");
+            return null;
+        }
+
+        context.Note($"absolute number {counted} counted from the ordering's episodes (TMDB gives none for TMDB episode {link.ProviderID.ID})");
+        return counted;
+    }
+
+    private static readonly TimeSpan CountCacheTime = TimeSpan.FromMinutes(10);
+    private readonly System.Threading.Lock _countLock = new();
+    private readonly Dictionary<string, (DateTimeOffset At, IReadOnlyDictionary<string, int> Numbers)> _counted = new(StringComparer.Ordinal);
+
+    // Regular episodes of the ordering in season and episode order, numbered from 1; cached so a long run is counted
+    // once per pass, not once per file.
+    private IReadOnlyDictionary<string, int>? CountedNumbers(IOrdering ordering)
+    {
+        var key = ordering.ID.ToString();
+        var now = clock.GetUtcNow();
+        lock (_countLock)
+        {
+            if (_counted.TryGetValue(key, out var cached) && now - cached.At < CountCacheTime)
+                return cached.Numbers;
+        }
+
+        var places = (ordering.Episodes ?? [])
+            .Select(episode => (Episode: episode, Place: episode.Orderings?.FirstOrDefault(info => info.OrderingID == ordering.ID)))
+            .Select(pair => (Id: pair.Episode.ID.ID, Season: pair.Place?.SeasonNumber ?? (ordering.IsDefault ? pair.Episode.SeasonNumber : null), Number: pair.Place?.EpisodeNumber ?? (ordering.IsDefault ? pair.Episode.EpisodeNumber : 0)))
+            .Where(place => place.Season is > 0)
+            .OrderBy(place => place.Season)
+            .ThenBy(place => place.Number)
+            .ToList();
+        if (places.Count == 0)
+            return null;
+
+        var numbers = new Dictionary<string, int>(StringComparer.Ordinal);
+        for (var index = 0; index < places.Count; index++)
+            numbers.TryAdd(places[index].Id, index + 1);
+        lock (_countLock)
+            _counted[key] = (now, numbers);
+        return numbers;
     }
 
     private ShowRef TmdbShow(Context context, IShokoSeries series, string showId)
@@ -248,7 +314,32 @@ public sealed class IdentityResolver(IMetadataService metadataService, TimeProvi
         if (anime.Type == AnimeType.Movie)
             return context.Identity(MediaKind.Movie, show, [], source: IdentitySource.AnidbFallback);
 
-        // Extras written as specials (extrasMode = specials) are numbered after the last real special.
+        var references = AnidbNumbers(context, anime, episodes, tmdbEpisodeId: null, note: true);
+        return references.Count == 0
+            ? context.Unresolved(series.AnidbAnimeID, "no episode left to write")
+            : context.Identity(MediaKind.Episode, show, [.. references.OrderBy(e => e.Season).ThenBy(e => e.Episode)], source: IdentitySource.AnidbFallback);
+    }
+
+    /// <summary>
+    ///   The file in AniDB numbering (numbering-modes design, section 4): the entry as its own show, AniDB's numbers,
+    ///   and each episode's first TMDB episode ID kept as a second ID. Null when no episode can be numbered.
+    /// </summary>
+    private static AnidbView? AnidbViewOf(Context context, IShokoSeries series, List<(IShokoEpisode Episode, List<IMetadataEpisodeCrossReference> Links)> linked)
+    {
+        var anime = series.AnidbAnime;
+        var firstLinks = linked.ToDictionary(pair => pair.Episode.AnidbEpisodeID, pair => pair.Links.Select(link => ParseId(link.ProviderID!)).FirstOrDefault(id => id is not null));
+        var episodes = AnidbNumbers(context, anime, [.. linked.Select(pair => pair.Episode)], id => firstLinks.GetValueOrDefault(id), note: false);
+        return episodes.Count == 0
+            ? null
+            : new AnidbView(new ShowRef(null, null, null, ChooseTitle(anime, context.Options.TitleLanguage), anime.AirDate?.Year, anime.PreferredOverview?.Value), episodes);
+    }
+
+    /// <summary>
+    ///   AniDB's numbering of some episodes of one entry: regular episodes in season 1, specials in season 0, and
+    ///   extras (with <c>extrasMode = specials</c>) in season 0 after the last real special.
+    /// </summary>
+    private static List<EpisodeRef> AnidbNumbers(Context context, IAnidbAnime anime, IReadOnlyList<IShokoEpisode> episodes, Func<int, int?>? tmdbEpisodeId, bool note)
+    {
         var lastSpecial = anime.Episodes.Where(episode => episode.Type == EpisodeType.Special).Select(episode => episode.EpisodeNumber).DefaultIfEmpty(0).Max();
         var extraOrder = anime.Episodes
             .Where(episode => episode.Type is not (EpisodeType.Episode or EpisodeType.Special))
@@ -269,16 +360,15 @@ public sealed class IdentityResolver(IMetadataService metadataService, TimeProvi
             };
             if (season < 0)
             {
-                context.Note($"AniDB extra {episode.AnidbEpisodeID} is not in the anime's episode list; skipped");
+                if (note)
+                    context.Note($"AniDB extra {episode.AnidbEpisodeID} is not in the anime's episode list; skipped");
                 continue;
             }
 
-            references.Add(new EpisodeRef(season, number, null, episode.AnidbEpisodeID, EpisodeTitle(episode, context.Options.TitleLanguage), episode.AirDate, episode.PreferredOverview?.Value));
+            references.Add(new EpisodeRef(season, number, tmdbEpisodeId?.Invoke(episode.AnidbEpisodeID), episode.AnidbEpisodeID, EpisodeTitle(episode, context.Options.TitleLanguage), episode.AirDate, episode.PreferredOverview?.Value));
         }
 
-        return references.Count == 0
-            ? context.Unresolved(series.AnidbAnimeID, "no episode left to write")
-            : context.Identity(MediaKind.Episode, show, [.. references.OrderBy(e => e.Season).ThenBy(e => e.Episode)], source: IdentitySource.AnidbFallback);
+        return [.. references.OrderBy(e => e.Season == 0 ? 1 : 0).ThenBy(e => e.Episode)];
     }
 
     private static List<IMetadataEpisodeCrossReference> EpisodeLinks(IShokoEpisode episode)
