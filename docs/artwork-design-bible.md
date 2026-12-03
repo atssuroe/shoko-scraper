@@ -385,6 +385,7 @@ The same discipline as v1: each milestone's exit check passes before the next st
    empty slots, folders where hard links fell back to copies. An artwork failure is logged and never stops a show's
    sidecars.
 6. **A5 — Hardening and release (1–2 sessions).** A-T7 to A-T9, README additions from section 11, release notes (upgrade default off; no downgrade). *Exit:* all A-T and v1 T1–T11 pass on the NAS.
+   **Released as v2.0.0 on 2026-12-03** after the owner confirmed A-T1 to A-T9 and v1 T1 to T11 on the NAS.
    **Code side done 2026-12-03** (A-T1 to A-T9 and v1 T1 to T11 on the NAS to go): *Rebuild all* shares one copy budget
    across the whole run and hands its re-checks to the worker (`SidecarSync.RecheckSink`), so enabling artwork on a
    large library is spread over the worker's passes; before, a rebuild dropped them. `ArtworkScaleTests` runs the

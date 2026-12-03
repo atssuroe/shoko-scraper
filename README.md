@@ -288,13 +288,13 @@ UPDATE_GOLDEN=1 dotnet test tests/ShokoScraper.Core.Tests
 | M3 — Identity resolver and dry-run audit | **done**, 5 real series audited |
 | M4 — Worker, writes, bulk actions | **done**, owner's acceptance run good (2026-12-02) |
 | M5 — Hardening and release (with the v1.1 dashboard folded in) | **built**: library dashboard, setup guide, release pipeline; acceptance tests T3, T4, T8, T10, T11 and the first release to go |
-| v2 A0 — Artwork API and naming spike ([artwork bible](docs/artwork-design-bible.md)) | API half **done** (notes section 7); naming check A-T0 on the servers to go |
+| v2 A0 — Artwork API and naming spike ([artwork bible](docs/artwork-design-bible.md)) | **done** |
 | v2 F0/F1 — fanart.tv image contributor | **done** (F-T1 passed live) |
 | v2 A1 — Artwork core: image selector and planner | **done**: 21 planner golden cases, selector and v1-contract tests |
 | v2 A2 — Image diff and ledger v2 | **done**: copy, hard link, stale, budget, purge and migration tests |
-| v2 A3 — Shoko images and the audit's artwork preview | **built**; dry runs of 5 real series to check |
-| v2 A4 — Artwork written by the worker | **built**: image events, download requests, budget, dashboard, Purge artwork; A-T1 to A-T6 to go |
-| v2 A5 — Hardening and release | **code done**: rebuild budget and re-checks, large-library test, release notes; A-T7 to A-T9 and v1 T1 to T11 to go |
+| v2 A3 — Shoko images and the audit's artwork preview | **done** |
+| v2 A4 — Artwork written by the worker | **done**: A-T1 to A-T6 passed |
+| v2 A5 — Hardening and release | **done**: A-T7 to A-T9 and v1 T1 to T11 passed; **v2.0.0 released 2026-12-03** |
 | Numbering modes N1 — core (TMDB, absolute, AniDB) | **done**: 16 golden cases, mode-switch test; not selectable yet (N3) |
 | Numbering modes N2 — resolver (absolute and AniDB numbers) | **built**: shown in the dry-run audit; check on real series |
 | Numbering modes N3 — setting, page, artwork | **built**; server checks N-T0 and acceptance N-T1/N-T2 to go |
