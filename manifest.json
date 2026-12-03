@@ -20,6 +20,25 @@
   "is_meta": false,
   "releases": [
     {
+      "version": "1.7.0",
+      "tag": "v1.7.0",
+      "released_at": "2026-12-03T01:53:32.820394Z",
+      "channel": "Stable",
+      "release_notes": "Shoko Scraper 1.7.0\r\n\r\nFixes\r\n- Rebuild all with artwork on now shares one copy budget across the whole run and hands the rest to the background worker, which carries on 30 seconds later. Before, a rebuild could leave part of a show\u0027s artwork until that show next changed.\r\n\r\nNew\r\n- The library audit report counts artwork: images to copy, slots waiting for Shoko, and slots with no image.\r\n- README: what happens when going back to an older version.",
+      "is_meta": false,
+      "dependencies": [],
+      "archives": [
+        {
+          "runtime": "any",
+          "abstraction": "6.0.0",
+          "url": "https://github.com/atssuroe/shoko-scraper/releases/download/v1.7.0/ShokoScraper-v1.7.0-any.zip",
+          "checksum": "sha256:b87206a04db7622c7276a3212051b2f73ae1ad8c5176bf7d50290b113c9ce570",
+          "packed_size": 283182,
+          "unpacked_size": 817973
+        }
+      ]
+    },
+    {
       "version": "1.6.0",
       "tag": "v1.6.0",
       "released_at": "2026-12-03T01:47:24.4960573Z",
