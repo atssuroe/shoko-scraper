@@ -6,8 +6,6 @@
   "namespace": "shoko-scraper",
   "authors": "atssuroe",
   "repository_url": "https://github.com/atssuroe/shoko-scraper",
-  "icon_url": "https://raw.githubusercontent.com/atssuroe/shoko-scraper/main/assets/icon.png",
-  "thumbnail_url": "https://raw.githubusercontent.com/atssuroe/shoko-scraper/main/assets/thumbnail.png",
   "tags": [
     "service-registration",
     "metadata-image-contributor",
@@ -23,8 +21,29 @@
     "hosted-service",
     "filesystem"
   ],
+  "thumbnail_url": "https://raw.githubusercontent.com/atssuroe/shoko-scraper/main/assets/thumbnail.png",
+  "icon_url": "https://raw.githubusercontent.com/atssuroe/shoko-scraper/main/assets/icon.png",
   "is_meta": false,
   "releases": [
+    {
+      "version": "2.0.1",
+      "tag": "v2.0.1",
+      "released_at": "2026-12-03T02:26:16.462844Z",
+      "channel": "Stable",
+      "release_notes": "Shoko Scraper 2.0.1\r\n\r\n- The plugin has a logo: Shoko shows its icon and thumbnail in the plugin list and the plugin browser.",
+      "is_meta": false,
+      "dependencies": [],
+      "archives": [
+        {
+          "runtime": "any",
+          "abstraction": "6.0.0",
+          "url": "https://github.com/atssuroe/shoko-scraper/releases/download/v2.0.1/ShokoScraper-v2.0.1-any.zip",
+          "checksum": "sha256:29c33b0e9a5866b44bd3ee71a7ff4d22599e7be93c8afebb3f083b65663108a8",
+          "packed_size": 321937,
+          "unpacked_size": 857033
+        }
+      ]
+    },
     {
       "version": "2.0.0",
       "tag": "v2.0.0",
