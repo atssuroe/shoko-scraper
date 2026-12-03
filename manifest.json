@@ -20,6 +20,25 @@
   "is_meta": false,
   "releases": [
     {
+      "version": "1.5.0",
+      "tag": "v1.5.0",
+      "released_at": "2026-12-03T01:18:04.9747458Z",
+      "channel": "Stable",
+      "release_notes": "Shoko Scraper 1.5.0\r\n\r\nNew\r\n- Episode numbering (Settings \u2192 Output): TMDB seasons (default, as before), Absolute (one running number: One Piece episode 1000 is S01E1000), or AniDB (each AniDB entry its own show with AniDB\u0027s numbers, in the NFO files; Plex keeps TMDB seasons through .plexmatch). The plugin page lists what each mode needs from Plex and Jellyfin, and the README explains each.\r\n- Changing the numbering rewrites every NFO file on the next pass. Refresh Jellyfin and Kodi with \u0022Replace all metadata\u0022 afterwards.\r\n\r\nNothing changes unless you change the setting.",
+      "is_meta": false,
+      "dependencies": [],
+      "archives": [
+        {
+          "runtime": "any",
+          "abstraction": "6.0.0",
+          "url": "https://github.com/atssuroe/shoko-scraper/releases/download/v1.5.0/ShokoScraper-v1.5.0-any.zip",
+          "checksum": "sha256:d850b12ff6d023319466b2f0cbd712c45888c1d94d02d8490f9c94c1f1c8296b",
+          "packed_size": 269088,
+          "unpacked_size": 774429
+        }
+      ]
+    },
+    {
       "version": "1.4.0",
       "tag": "v1.4.0",
       "released_at": "2026-12-03T01:03:58.4138895Z",
