@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<episodedetails>
+  <!-- managed-by: shoko-scraper v1 -->
+  <title>Part One</title>
+  <season>1</season>
+  <episode>1</episode>
+  <uniqueid type="anidb" default="true">50001</uniqueid>
+  <uniqueid type="tmdb">9001</uniqueid>
+</episodedetails>

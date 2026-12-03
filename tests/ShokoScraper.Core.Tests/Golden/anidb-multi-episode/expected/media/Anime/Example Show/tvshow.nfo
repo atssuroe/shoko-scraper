@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<tvshow>
+  <!-- managed-by: shoko-scraper v1 -->
+  <title>Example Show</title>
+  <year>2020</year>
+  <uniqueid type="anidb" default="true">5000</uniqueid>
+</tvshow>

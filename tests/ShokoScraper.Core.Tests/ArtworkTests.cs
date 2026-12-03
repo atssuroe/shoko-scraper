@@ -7,6 +7,7 @@ using System.Text.Json;
 using ShokoScraper.Core.Artwork;
 using ShokoScraper.Core.Layout;
 using ShokoScraper.Core.Model;
+using ShokoScraper.Core.Render;
 using Xunit;
 
 namespace ShokoScraper.Core.Tests;
@@ -158,8 +159,10 @@ public class ArtworkContractTests
     public void Artwork_never_collides_with_sidecars_or_lands_in_a_root_or_shared_folder(string caseName)
     {
         var input = JsonSerializer.Deserialize<GoldenTests.GoldenInput>(File.ReadAllBytes(Path.Combine(V1Root(), caseName, "input.json")), ArtworkGoldenTests.Json)!;
-        // Artwork does not depend on which text files are on, so compare with both of v1's outputs on.
-        var (text, _) = GoldenTests.RenderAll(input with { Options = input.Options with { WriteNfo = true, WritePlexmatch = true } });
+        // Artwork does not depend on which text files are on, so compare with both of v1's outputs on. The artwork
+        // planner follows TMDB numbering's layout until milestone N3 makes it follow AniDB numbering's entry folders
+        // (numbering-modes design, section 5); N3 removes the Numbering pin here.
+        var (text, _) = GoldenTests.RenderAll(input with { Options = input.Options with { WriteNfo = true, WritePlexmatch = true, Numbering = NumberingMode.Tmdb } });
         var claimed = input.Files.Where(file => file.Kind is MediaKind.Episode or MediaKind.Movie).ToList();
         var managedRoots = input.Files.Select(file => PathRules.Normalize(file.ManagedFolderRoot)).ToHashSet(StringComparer.Ordinal);
 

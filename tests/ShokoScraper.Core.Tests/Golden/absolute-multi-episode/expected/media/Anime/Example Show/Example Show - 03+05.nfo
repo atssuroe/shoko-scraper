@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<episodedetails>
+  <!-- managed-by: shoko-scraper v1 -->
+  <season>1</season>
+  <episode>3</episode>
+  <uniqueid type="tmdb" default="true">9003</uniqueid>
+  <uniqueid type="anidb">50003</uniqueid>
+</episodedetails>
+<episodedetails>
+  <!-- managed-by: shoko-scraper v1 -->
+  <season>1</season>
+  <episode>5</episode>
+  <uniqueid type="tmdb" default="true">9005</uniqueid>
+  <uniqueid type="anidb">50005</uniqueid>
+</episodedetails>

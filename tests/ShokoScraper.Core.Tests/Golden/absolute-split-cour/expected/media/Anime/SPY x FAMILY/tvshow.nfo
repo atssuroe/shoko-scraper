@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<tvshow>
+  <!-- managed-by: shoko-scraper v1 -->
+  <title>SPY x FAMILY</title>
+  <year>2022</year>
+  <uniqueid type="tmdb" default="true">120089</uniqueid>
+  <uniqueid type="tvdb">405920</uniqueid>
+  <uniqueid type="anidb">16498</uniqueid>
+</tvshow>

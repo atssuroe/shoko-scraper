@@ -178,7 +178,11 @@ public static class NfoRenderer
                     Element(xml, "plot", TextClean.Block(plot));
             }
 
-            UniqueIds(xml, ("tmdb", Id(episode.TmdbEpisodeId)), ("anidb", Id(episode.AnidbEpisodeId)));
+            // AniDB numbering makes AniDB the default ID; the TMDB episode ID stays as a second one.
+            if (options.Numbering == NumberingMode.Anidb)
+                UniqueIds(xml, ("anidb", Id(episode.AnidbEpisodeId)), ("tmdb", Id(episode.TmdbEpisodeId)));
+            else
+                UniqueIds(xml, ("tmdb", Id(episode.TmdbEpisodeId)), ("anidb", Id(episode.AnidbEpisodeId)));
             Close(xml, options);
         })]);
 

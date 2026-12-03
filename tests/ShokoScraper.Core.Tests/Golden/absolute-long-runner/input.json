@@ -1,0 +1,122 @@
+{
+  "description": "Absolute numbering: One Piece in one folder, episode 1000 is S01E1000 in the NFO and in .plexmatch.",
+  "files": [
+    {
+      "videoPath": "/media/Anime/One Piece/One Piece - 0001.mkv",
+      "managedFolderRoot": "/media/Anime",
+      "kind": "Episode",
+      "show": {
+        "tmdbShowId": 37854,
+        "tvdbId": 81797,
+        "title": "One Piece",
+        "year": 1999
+      },
+      "anidbEntry": {
+        "animeId": 69,
+        "title": "One Piece"
+      },
+      "episodes": [
+        {
+          "season": 1,
+          "episode": 1,
+          "tmdbEpisodeId": 100001,
+          "anidbEpisodeId": 1001,
+          "absolute": 1
+        }
+      ],
+      "anidb": {
+        "show": {
+          "title": "One Piece",
+          "year": 1999
+        },
+        "episodes": [
+          {
+            "season": 1,
+            "episode": 1,
+            "tmdbEpisodeId": 100001,
+            "anidbEpisodeId": 1001
+          }
+        ]
+      }
+    },
+    {
+      "videoPath": "/media/Anime/One Piece/One Piece - 0062.mkv",
+      "managedFolderRoot": "/media/Anime",
+      "kind": "Episode",
+      "show": {
+        "tmdbShowId": 37854,
+        "tvdbId": 81797,
+        "title": "One Piece",
+        "year": 1999
+      },
+      "anidbEntry": {
+        "animeId": 69,
+        "title": "One Piece"
+      },
+      "episodes": [
+        {
+          "season": 2,
+          "episode": 1,
+          "tmdbEpisodeId": 100062,
+          "anidbEpisodeId": 1062,
+          "absolute": 62
+        }
+      ],
+      "anidb": {
+        "show": {
+          "title": "One Piece",
+          "year": 1999
+        },
+        "episodes": [
+          {
+            "season": 1,
+            "episode": 62,
+            "tmdbEpisodeId": 100062,
+            "anidbEpisodeId": 1062
+          }
+        ]
+      }
+    },
+    {
+      "videoPath": "/media/Anime/One Piece/One Piece - 1000.mkv",
+      "managedFolderRoot": "/media/Anime",
+      "kind": "Episode",
+      "show": {
+        "tmdbShowId": 37854,
+        "tvdbId": 81797,
+        "title": "One Piece",
+        "year": 1999
+      },
+      "anidbEntry": {
+        "animeId": 69,
+        "title": "One Piece"
+      },
+      "episodes": [
+        {
+          "season": 21,
+          "episode": 892,
+          "tmdbEpisodeId": 101000,
+          "anidbEpisodeId": 2000,
+          "absolute": 1000
+        }
+      ],
+      "anidb": {
+        "show": {
+          "title": "One Piece",
+          "year": 1999
+        },
+        "episodes": [
+          {
+            "season": 1,
+            "episode": 1000,
+            "tmdbEpisodeId": 101000,
+            "anidbEpisodeId": 2000
+          }
+        ]
+      }
+    }
+  ],
+  "options": {
+    "numbering": "Absolute"
+  }
+}

@@ -23,6 +23,15 @@ public sealed record RenderOptions
 
     /// <summary>Name seasons after their AniDB entry (<c>namedseason</c>, <c>season.nfo</c> title).</summary>
     public bool SeasonNamesFromAnidb { get; init; } = true;
+
+    /// <summary>How episodes are numbered (numbering-modes design).</summary>
+    public NumberingMode Numbering { get; init; } = NumberingMode.Tmdb;
+
+    /// <summary>
+    ///   In absolute numbering, whether <c>.plexmatch</c> follows it (Plex set to absolute ordering) or keeps TMDB
+    ///   numbering. Settled by server check N-T0b; on until then, as the design proposes.
+    /// </summary>
+    public bool PlexmatchFollowsAbsolute { get; init; } = true;
 }
 
 /// <summary>The files one show should have on disk.</summary>
@@ -56,20 +65,61 @@ public static class ShowRenderer
             return new RenderResult(showKey, IsDeferred: true, desired, warnings);
         }
 
+        // The numbering mode is applied before anything is planned. .plexmatch keeps TMDB numbering in AniDB mode
+        // (Plex has no AniDB agent), and in absolute mode unless Plex cannot follow absolute hints.
+        var (numbered, numberingWarnings) = Numbering.Apply(files, options.Numbering);
+        warnings.AddRange(numberingWarnings);
+        var forPlexmatch = options.Numbering == NumberingMode.Absolute && options.PlexmatchFollowsAbsolute ? numbered : files;
+
         var perFolder = false;
-        var episodes = files.Where(file => file.Kind == MediaKind.Episode && file.Episodes.Count > 0).ToList();
-        if (episodes.Count > 0)
+        var plexEpisodes = Episodes(forPlexmatch);
+        var nfoEpisodes = Episodes(numbered);
+        ShowPlan? tmdbPlan = null;
+        if (plexEpisodes.Count > 0)
         {
-            var plan = LayoutPlanner.PlanShow(showKey, episodes, foreignVideoPaths, rules);
-            perFolder = plan.Layout == LayoutKind.PerFolder;
-            warnings.AddRange(plan.Warnings);
+            tmdbPlan = LayoutPlanner.PlanShow(showKey, plexEpisodes, foreignVideoPaths, rules);
+
+            // In AniDB numbering, entry folders in the library are the recommended layout, not a show missing its folder.
+            var anidb = options.Numbering == NumberingMode.Anidb;
+            perFolder = !anidb && tmdbPlan.Layout == LayoutKind.PerFolder;
+            warnings.AddRange(anidb ? tmdbPlan.Warnings.Where(warning => !warning.Contains("Layout B", StringComparison.Ordinal)) : tmdbPlan.Warnings);
             if (options.WritePlexmatch)
-                Add(desired, PlexmatchRenderer.RenderShow(plan), warnings);
-            if (options.WriteNfo)
-                Add(desired, NfoRenderer.RenderShow(plan, options), warnings);
+                Add(desired, PlexmatchRenderer.RenderShow(tmdbPlan), warnings);
         }
 
-        var movies = files.Where(file => file.Kind == MediaKind.Movie).ToList();
+        if (options.WriteNfo && nfoEpisodes.Count > 0)
+        {
+            if (ReferenceEquals(forPlexmatch, numbered) && tmdbPlan is not null)
+            {
+                Add(desired, NfoRenderer.RenderShow(tmdbPlan, options), warnings);
+            }
+            else if (options.Numbering == NumberingMode.Anidb)
+            {
+                // Each AniDB entry is its own show: planned alone, its sibling entries' videos count as another
+                // show's, so its show files stop at its own folder.
+                foreach (var entry in nfoEpisodes.GroupBy(file => file.ShowKey).OrderBy(group => group.Key, StringComparer.Ordinal))
+                {
+                    var siblings = nfoEpisodes.Where(file => file.ShowKey != entry.Key).Select(file => file.VideoPath);
+                    var plan = LayoutPlanner.PlanShow(entry.Key, [.. entry], [.. foreignVideoPaths, .. siblings], rules);
+                    warnings.AddRange(plan.Warnings.Where(warning => !warning.Contains("Layout B", StringComparison.Ordinal)));
+                    foreach (var root in plan.Folders.Where(folder => folder.IsShowRoot && !folder.IsShared))
+                    {
+                        var managedRoot = PathRules.Normalize(root.Files.Concat(root.CoveredFiles).First().ManagedFolderRoot);
+                        if (!rules.AreEqual(PathRules.FolderOf(root.Path), managedRoot))
+                            warnings.Add($"{entry.Key}: '{root.Path}' is not directly in its library folder; Jellyfin may take its parent folder for the series (server check N-T0c).");
+                    }
+
+                    Add(desired, NfoRenderer.RenderShow(plan, options), warnings);
+                }
+            }
+            else
+            {
+                var plan = LayoutPlanner.PlanShow(showKey, nfoEpisodes, foreignVideoPaths, rules);
+                Add(desired, NfoRenderer.RenderShow(plan, options), warnings);
+            }
+        }
+
+        var movies = numbered.Where(file => file.Kind == MediaKind.Movie).ToList();
         if (movies.Count > 0)
         {
             foreach (var folder in LayoutPlanner.PlanMovie(movies, foreignVideoPaths, rules))
@@ -85,6 +135,9 @@ public static class ShowRenderer
 
         return new RenderResult(showKey, IsDeferred: false, desired, warnings, perFolder);
     }
+
+    private static List<FileIdentity> Episodes(IReadOnlyList<FileIdentity> files)
+        => [.. files.Where(file => file.Kind == MediaKind.Episode && file.Episodes.Count > 0)];
 
     private static void Add(Dictionary<string, byte[]> desired, IEnumerable<KeyValuePair<string, byte[]>> files, List<string> warnings)
     {

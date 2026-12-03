@@ -1,0 +1,2 @@
+anidb:17617: '/media/Anime/Frieren - Beyond Journey's End/Sousou no Frieren' is not directly in its library folder; Jellyfin may take its parent folder for the series (server check N-T0c).
+anidb:18897: '/media/Anime/Frieren - Beyond Journey's End/Sousou no Frieren (2026)' is not directly in its library folder; Jellyfin may take its parent folder for the series (server check N-T0c).

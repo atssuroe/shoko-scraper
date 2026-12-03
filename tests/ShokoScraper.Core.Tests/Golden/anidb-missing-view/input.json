@@ -1,0 +1,113 @@
+{
+  "description": "AniDB numbering where one file has no AniDB numbering: that file is not written (warning), the rest are.",
+  "files": [
+    {
+      "videoPath": "/media/Anime/Frieren - Beyond Journey's End/Sousou no Frieren/[Group] Frieren - 01.mkv",
+      "managedFolderRoot": "/media/Anime",
+      "kind": "Episode",
+      "show": {
+        "tmdbShowId": 209867,
+        "tvdbId": 424536,
+        "imdbId": "tt22248376",
+        "title": "Frieren: Beyond Journey's End",
+        "year": 2023
+      },
+      "anidbEntry": {
+        "animeId": 17617,
+        "title": "Sousou no Frieren"
+      },
+      "episodes": [
+        {
+          "season": 1,
+          "episode": 1,
+          "tmdbEpisodeId": 4800001,
+          "anidbEpisodeId": 275001,
+          "title": "The Journey's End",
+          "absolute": 1
+        }
+      ],
+      "anidb": {
+        "show": {
+          "title": "Sousou no Frieren",
+          "year": 2023
+        },
+        "episodes": [
+          {
+            "season": 1,
+            "episode": 1,
+            "tmdbEpisodeId": 4800001,
+            "anidbEpisodeId": 275001,
+            "title": "The Journey's End"
+          }
+        ]
+      }
+    },
+    {
+      "videoPath": "/media/Anime/Frieren - Beyond Journey's End/Sousou no Frieren (2026)/[Group] Frieren S2 - 01.mkv",
+      "managedFolderRoot": "/media/Anime",
+      "kind": "Episode",
+      "show": {
+        "tmdbShowId": 209867,
+        "tvdbId": 424536,
+        "imdbId": "tt22248376",
+        "title": "Frieren: Beyond Journey's End",
+        "year": 2023
+      },
+      "anidbEntry": {
+        "animeId": 18897,
+        "title": "Sousou no Frieren (2026)"
+      },
+      "episodes": [
+        {
+          "season": 2,
+          "episode": 1,
+          "tmdbEpisodeId": 4900001,
+          "anidbEpisodeId": 310001,
+          "absolute": 29
+        }
+      ],
+      "anidb": {
+        "show": {
+          "title": "Sousou no Frieren (2026)",
+          "year": 2026
+        },
+        "episodes": [
+          {
+            "season": 1,
+            "episode": 1,
+            "tmdbEpisodeId": 4900001,
+            "anidbEpisodeId": 310001
+          }
+        ]
+      }
+    },
+    {
+      "videoPath": "/media/Anime/Frieren - Beyond Journey's End/Sousou no Frieren (2026)/[Group] Frieren S2 - 02.mkv",
+      "managedFolderRoot": "/media/Anime",
+      "kind": "Episode",
+      "show": {
+        "tmdbShowId": 209867,
+        "tvdbId": 424536,
+        "imdbId": "tt22248376",
+        "title": "Frieren: Beyond Journey's End",
+        "year": 2023
+      },
+      "anidbEntry": {
+        "animeId": 18897,
+        "title": "Sousou no Frieren (2026)"
+      },
+      "episodes": [
+        {
+          "season": 2,
+          "episode": 2,
+          "tmdbEpisodeId": 4900002,
+          "anidbEpisodeId": 310002,
+          "absolute": 30
+        }
+      ]
+    }
+  ],
+  "options": {
+    "numbering": "Anidb"
+  }
+}

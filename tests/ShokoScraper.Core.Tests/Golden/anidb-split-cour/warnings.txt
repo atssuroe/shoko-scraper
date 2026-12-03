@@ -1,0 +1,2 @@
+anidb:16498: '/media/Anime/SPY x FAMILY/Spy x Family' is not directly in its library folder; Jellyfin may take its parent folder for the series (server check N-T0c).
+anidb:17141: '/media/Anime/SPY x FAMILY/Spy x Family Part 2' is not directly in its library folder; Jellyfin may take its parent folder for the series (server check N-T0c).

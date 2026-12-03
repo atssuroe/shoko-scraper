@@ -168,10 +168,18 @@ files must stay byte-identical.
 
 1. **N0 — Server checks (owner's servers).** N-T0a to N-T0d; the answers settle sections 3 and 4.
 2. **N1 — Core.** `Numbering` mode, `FileIdentity` additions, per-entry NFO planning, golden cases. *Exit:* new
-   golden cases green, TMDB-mode golden files byte-identical.
+   golden cases green, TMDB-mode golden files byte-identical. **Done 2026-12-03**: `NumberingMode` and `Numbering.Apply` (`Core/Render/Numbering.cs`), `EpisodeRef.Absolute`,
+   `FileIdentity.Anidb` (`AnidbView`), `RenderOptions.Numbering` and `PlexmatchFollowsAbsolute`, per-entry NFO
+   planning in `ShowRenderer`, AniDB-first episode IDs, 16 golden cases (`absolute-*`, `anidb-*`), and a mode-switch
+   test on the in-memory disk. Every TMDB-mode golden file is byte-identical. Notes: a file a mode cannot number is
+   skipped with a warning, never written half-numbered; in AniDB mode the TMDB planner's "Layout B" warning and
+   dashboard flag are dropped, since entry folders in the library are the recommended layout there; an entry folder
+   not directly in its library folder gets the N-T0c warning.
 3. **N2 — Resolver.** Absolute numbers from the ordering in use, AniDB numbering and types, the counting fallback.
    *Exit:* the dry-run audit shows all three numberings for the owner's test series.
-4. **N3 — Settings, page, dashboard, artwork, README.** *Exit:* N-T1 and N-T2 pass.
+4. **N3 — Settings, page, dashboard, artwork, README.** *Exit:* N-T1 and N-T2 pass, and the artwork contract test
+   (`ArtworkContractTests`) runs in every numbering mode: it is pinned to TMDB numbering until the artwork planner
+   follows AniDB numbering's entry folders.
 
 ## 10. Owner decisions (2026-12-03)
 

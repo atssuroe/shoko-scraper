@@ -1,0 +1,53 @@
+{
+  "description": "A show with no TMDB link is numbered by AniDB in every mode: the same files as in TMDB mode.",
+  "files": [
+    {
+      "videoPath": "/media/Anime/Obscure OVA/Obscure OVA - 01.mkv",
+      "managedFolderRoot": "/media/Anime",
+      "kind": "Episode",
+      "show": {
+        "title": "Obscure OVA",
+        "year": 1994
+      },
+      "anidbEntry": {
+        "animeId": 4242,
+        "title": "Obscure OVA"
+      },
+      "episodes": [
+        {
+          "season": 1,
+          "episode": 1,
+          "tmdbEpisodeId": null,
+          "anidbEpisodeId": 42001,
+          "title": "First"
+        }
+      ],
+      "source": "AnidbFallback"
+    },
+    {
+      "videoPath": "/media/Anime/Obscure OVA/Obscure OVA - S1.mkv",
+      "managedFolderRoot": "/media/Anime",
+      "kind": "Episode",
+      "show": {
+        "title": "Obscure OVA",
+        "year": 1994
+      },
+      "anidbEntry": {
+        "animeId": 4242,
+        "title": "Obscure OVA"
+      },
+      "episodes": [
+        {
+          "season": 0,
+          "episode": 1,
+          "tmdbEpisodeId": null,
+          "anidbEpisodeId": 42101
+        }
+      ],
+      "source": "AnidbFallback"
+    }
+  ],
+  "options": {
+    "numbering": "Anidb"
+  }
+}

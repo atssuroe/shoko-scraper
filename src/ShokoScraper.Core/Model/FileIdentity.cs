@@ -63,6 +63,10 @@ public sealed record AnidbEntryRef(int AnimeId, string Title);
 /// <param name="Plot">Overview (full NFO mode).</param>
 /// <param name="AirsBeforeSeason">For a special: the season it airs before (full NFO mode).</param>
 /// <param name="AirsBeforeEpisode">For a special: the episode it airs before (full NFO mode).</param>
+/// <param name="Absolute">
+///   For a regular TMDB episode: its number across the whole run, from the ordering the episode is numbered with
+///   (numbering-modes design, section 3). Used only in absolute numbering.
+/// </param>
 public sealed record EpisodeRef(
     int Season,
     int Episode,
@@ -72,7 +76,16 @@ public sealed record EpisodeRef(
     DateOnly? Aired = null,
     string? Plot = null,
     int? AirsBeforeSeason = null,
-    int? AirsBeforeEpisode = null);
+    int? AirsBeforeEpisode = null,
+    int? Absolute = null);
+
+/// <summary>
+///   A file as AniDB numbers it: its AniDB entry as a show of its own, and the entry's own episode numbers (regular
+///   episodes season 1, specials and extras season 0, as the AniDB fallback numbers them). Used only in AniDB numbering.
+/// </summary>
+/// <param name="Show">The entry as a show: its title and year, no TMDB, TVDB or IMDb ID (owner decision 2026-12-03).</param>
+/// <param name="Episodes">The file's episodes in AniDB numbering; each keeps its TMDB episode ID, when linked, as a second ID.</param>
+public sealed record AnidbView(ShowRef Show, IReadOnlyList<EpisodeRef> Episodes);
 
 /// <summary>Everything the renderers need to know about one video file. Pure data; no Shoko types.</summary>
 /// <param name="VideoPath">Absolute path of the video.</param>
@@ -84,6 +97,7 @@ public sealed record EpisodeRef(
 /// <param name="TmdbMovieId">TMDB movie ID for <see cref="MediaKind.Movie"/>.</param>
 /// <param name="Source">Where the numbering came from.</param>
 /// <param name="SkipReason">Why a file is <see cref="MediaKind.Unresolved"/> or <see cref="MediaKind.Pending"/>.</param>
+/// <param name="Anidb">The file in AniDB numbering, when the resolver could build it.</param>
 public sealed record FileIdentity(
     string VideoPath,
     string ManagedFolderRoot,
@@ -93,7 +107,8 @@ public sealed record FileIdentity(
     IReadOnlyList<EpisodeRef> Episodes,
     int? TmdbMovieId = null,
     IdentitySource Source = IdentitySource.Tmdb,
-    string? SkipReason = null)
+    string? SkipReason = null,
+    AnidbView? Anidb = null)
 {
     /// <summary>
     ///   The render unit this file belongs to: one TMDB show (<c>tmdb:ID</c>), one AniDB-only show

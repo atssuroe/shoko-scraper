@@ -1,0 +1,84 @@
+{
+  "description": "Absolute numbering for a split cour: part 2 starts at S01E13, as in TMDB mode.",
+  "files": [
+    {
+      "videoPath": "/media/Anime/SPY x FAMILY/Spy x Family/Spy x Family - 01.mkv",
+      "managedFolderRoot": "/media/Anime",
+      "kind": "Episode",
+      "show": {
+        "tmdbShowId": 120089,
+        "tvdbId": 405920,
+        "title": "SPY x FAMILY",
+        "year": 2022
+      },
+      "anidbEntry": {
+        "animeId": 16498,
+        "title": "Spy x Family"
+      },
+      "episodes": [
+        {
+          "season": 1,
+          "episode": 1,
+          "tmdbEpisodeId": 3500001,
+          "anidbEpisodeId": 260001,
+          "absolute": 1
+        }
+      ],
+      "anidb": {
+        "show": {
+          "title": "Spy x Family",
+          "year": 2022
+        },
+        "episodes": [
+          {
+            "season": 1,
+            "episode": 1,
+            "tmdbEpisodeId": 3500001,
+            "anidbEpisodeId": 260001
+          }
+        ]
+      }
+    },
+    {
+      "videoPath": "/media/Anime/SPY x FAMILY/Spy x Family Part 2/Spy x Family Part 2 - 01.mkv",
+      "managedFolderRoot": "/media/Anime",
+      "kind": "Episode",
+      "show": {
+        "tmdbShowId": 120089,
+        "tvdbId": 405920,
+        "title": "SPY x FAMILY",
+        "year": 2022
+      },
+      "anidbEntry": {
+        "animeId": 17141,
+        "title": "Spy x Family Part 2"
+      },
+      "episodes": [
+        {
+          "season": 1,
+          "episode": 13,
+          "tmdbEpisodeId": 3500013,
+          "anidbEpisodeId": 270001,
+          "absolute": 13
+        }
+      ],
+      "anidb": {
+        "show": {
+          "title": "Spy x Family Part 2",
+          "year": 2023
+        },
+        "episodes": [
+          {
+            "season": 1,
+            "episode": 1,
+            "tmdbEpisodeId": 3500013,
+            "anidbEpisodeId": 270001
+          }
+        ]
+      }
+    }
+  ],
+  "options": {
+    "numbering": "Absolute"
+  }
+}

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<episodedetails>
+  <!-- managed-by: shoko-scraper v1 -->
+  <season>1</season>
+  <episode>62</episode>
+  <uniqueid type="anidb" default="true">1062</uniqueid>
+  <uniqueid type="tmdb">100062</uniqueid>
+</episodedetails>

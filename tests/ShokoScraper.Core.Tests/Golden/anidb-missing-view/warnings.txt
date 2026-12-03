@@ -1,0 +1,3 @@
+'/media/Anime/Frieren - Beyond Journey's End/Sousou no Frieren (2026)/[Group] Frieren S2 - 02.mkv' is not written: no AniDB numbering for it.
+anidb:17617: '/media/Anime/Frieren - Beyond Journey's End/Sousou no Frieren' is not directly in its library folder; Jellyfin may take its parent folder for the series (server check N-T0c).
+anidb:18897: '/media/Anime/Frieren - Beyond Journey's End/Sousou no Frieren (2026)' is not directly in its library folder; Jellyfin may take its parent folder for the series (server check N-T0c).
