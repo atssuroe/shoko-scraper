@@ -25,7 +25,8 @@ public sealed class SidecarWorker(
     IMetadataService metadataService,
     ISidecarSettings settings,
     TimeProvider clock,
-    ILogger<SidecarWorker> logger) : BackgroundService
+    ILogger<SidecarWorker> logger,
+    global::Shoko.Abstractions.Config.ConfigurationProvider<ShokoScraperConfig> configurationProvider) : BackgroundService
 {
     private static readonly TimeSpan RetryAfterError = TimeSpan.FromMinutes(1);
     private readonly SemaphoreSlim _wake = new(0, 1);
@@ -48,6 +49,7 @@ public sealed class SidecarWorker(
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         await WaitForServerStart(stoppingToken).ConfigureAwait(false);
+        ApplyArtworkDefault();
         _ = ledgerStore.Ledger;
         if (settings.Current is { Enabled: true, RebuildOnStartup: true })
         {
@@ -95,6 +97,10 @@ public sealed class SidecarWorker(
             var recheck = TimeSpan.FromSeconds(Math.Clamp(graceMinutes * 60, 5, 60));
             foreach (var anime in outcome.DeferredAnime)
                 queue.Schedule("anidb:" + anime.ToString(CultureInfo.InvariantCulture), clock.GetUtcNow() + recheck);
+
+            // Artwork left by the byte budget, or waiting on Shoko's downloads (the image event usually comes first).
+            foreach (var (key, after) in outcome.Rechecks ?? [])
+                queue.Schedule(key, clock.GetUtcNow() + after);
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
@@ -105,6 +111,48 @@ public sealed class SidecarWorker(
             foreach (var key in keys)
                 queue.Schedule(key, clock.GetUtcNow() + RetryAfterError);
         }
+    }
+
+    /// <summary>
+    ///   Once, at the first start of a build with artwork: on for a new install (nothing ever written here), off after
+    ///   an upgrade (artwork bible section 9).
+    /// </summary>
+    internal void ApplyArtworkDefault()
+    {
+        try
+        {
+            var config = configurationProvider.Load(copy: true);
+            if (!ApplyArtworkDefault(config, ledgerStore.HasFile))
+                return;
+            if (config.ArtworkEnabled)
+            {
+                logger.LogInformation("Shoko Scraper: new install, so artwork is on: posters, backdrops and episode stills Shoko has downloaded are copied next to the media. Turn it off on the plugin page if you do not want it.");
+            }
+            else
+            {
+                logger.LogInformation("Shoko Scraper: artwork is available and stays off after the upgrade; turn on 'Write artwork' on the plugin page to copy Shoko's images next to the media.");
+            }
+
+            configurationProvider.Save(config);
+        }
+        catch (Exception exception)
+        {
+            logger.LogWarning(exception, "Shoko Scraper: could not apply the artwork default; artwork keeps its current setting.");
+        }
+    }
+
+    /// <summary>
+    ///   The once-only artwork default: on when nothing was ever written on this server (a new install), off otherwise.
+    ///   Returns whether the settings changed and need saving.
+    /// </summary>
+    internal static bool ApplyArtworkDefault(ShokoScraperConfig config, bool hasLedgerFile)
+    {
+        if (config.ArtworkDefaultApplied)
+            return false;
+        config.ArtworkDefaultApplied = true;
+        if (!hasLedgerFile)
+            config.ArtworkEnabled = true;
+        return true;
     }
 
     private void Wake()

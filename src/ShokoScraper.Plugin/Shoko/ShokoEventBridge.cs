@@ -70,7 +70,8 @@ public sealed class ShokoEventBridge(
     IMetadataLinkingService linkingService,
     IMetadataOrderingService orderingService,
     ConfigurationProvider<ShokoScraperConfig> configurationProvider,
-    SidecarWorker worker) : IHostedService
+    SidecarWorker worker,
+    IImageManager imageManager) : IHostedService
 {
     private int _isSubscribed;
 
@@ -98,8 +99,15 @@ public sealed class ShokoEventBridge(
         orderingService.PreferredOrderingChanged += OnPreferredOrderingChanged;
         orderingService.EpisodeHiddenChanged += OnEpisodeHiddenChanged;
         configurationProvider.Saved += OnConfigurationSaved;
+        imageManager.ImageAdded += OnImage;
+        imageManager.ImageUpdated += OnImage;
+        imageManager.ImageDownloaded += OnImage;
+        imageManager.ImageRemoved += OnImage;
+        imageManager.ImageCrossReferenceAdded += OnImageCrossReference;
+        imageManager.ImageCrossReferenceUpdated += OnImageCrossReference;
+        imageManager.ImageCrossReferenceRemoved += OnImageCrossReference;
 
-        logger.LogInformation("Shoko Scraper: listening for file, release, metadata, link and ordering events.");
+        logger.LogInformation("Shoko Scraper: listening for file, release, metadata, link, ordering and image events.");
         return Task.CompletedTask;
     }
 
@@ -127,6 +135,13 @@ public sealed class ShokoEventBridge(
         orderingService.PreferredOrderingChanged -= OnPreferredOrderingChanged;
         orderingService.EpisodeHiddenChanged -= OnEpisodeHiddenChanged;
         configurationProvider.Saved -= OnConfigurationSaved;
+        imageManager.ImageAdded -= OnImage;
+        imageManager.ImageUpdated -= OnImage;
+        imageManager.ImageDownloaded -= OnImage;
+        imageManager.ImageRemoved -= OnImage;
+        imageManager.ImageCrossReferenceAdded -= OnImageCrossReference;
+        imageManager.ImageCrossReferenceUpdated -= OnImageCrossReference;
+        imageManager.ImageCrossReferenceRemoved -= OnImageCrossReference;
         return Task.CompletedTask;
     }
 
@@ -262,6 +277,57 @@ public sealed class ShokoEventBridge(
             (anime ?? []).Where(id => id > 0).ToHashSet(),
             (tmdb ?? []).ToHashSet(StringComparer.Ordinal),
             (folders ?? []).ToHashSet(StringComparer.Ordinal));
+
+    // An image was downloaded, changed or removed: every show using it is re-checked (artwork bible, milestone A4).
+    private void OnImage(object? sender, ImageEventArgs e)
+        => Guard("Image", () => ArtworkKeys(e.Image.GetCrossReferences().Select(xref => xref.EntityID)));
+
+    // An image was linked, unlinked, or set as preferred for an entity.
+    private void OnImageCrossReference(object? sender, ImageCrossReferenceEventArgs e)
+        => Guard("ImageCrossReference", () => ArtworkKeys([e.ImageCrossReference.EntityID]));
+
+    /// <summary>The shows behind the entities an image belongs to. Nothing while artwork is off.</summary>
+    private DirtyKeys ArtworkKeys(IEnumerable<MetadataGuid> entities)
+        => configurationProvider.Load().ArtworkEnabled ? ArtworkKeysOf(entities, metadataService) : DirtyKeys.None;
+
+    /// <summary>The shows behind image entities: TMDB shows, seasons, episodes and films, AniDB entries, Shoko series and episodes.</summary>
+    internal static DirtyKeys ArtworkKeysOf(IEnumerable<MetadataGuid> entities, IMetadataService metadataService)
+    {
+        var anime = new HashSet<int>();
+        var shows = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var id in entities.Distinct())
+        {
+            if (id.Source == MetadataSource.TMDB)
+            {
+                if (id.EntityType == MetadataEntityType.Series)
+                    shows.Add(id.ID);
+                else if (id.EntityType == MetadataEntityType.Season && metadataService.GetSeason(id) is { } season)
+                    shows.Add(season.SeriesID.ID);
+                else if (id.EntityType == MetadataEntityType.Episode && metadataService.GetEpisode(id) is { } episode)
+                    shows.Add(episode.SeriesID.ID);
+                else if (id.EntityType == MetadataEntityType.Movie && metadataService.GetMovie(id) is { } movie)
+                    anime.UnionWith(movie.ShokoSeries.Select(series => series.AnidbAnimeID));
+            }
+            else if (id.Source == MetadataSource.AniDB && id.EntityType == MetadataEntityType.Series)
+            {
+                anime.UnionWith(AnidbAnimeIdsOf([id]));
+            }
+            else if (id.Source == MetadataSource.Shoko)
+            {
+                switch (metadataService.GetEntry(id))
+                {
+                    case IShokoSeries series:
+                        anime.Add(series.AnidbAnimeID);
+                        break;
+                    case IShokoEpisode episode:
+                        anime.Add(episode.Series.AnidbAnimeID);
+                        break;
+                }
+            }
+        }
+
+        return Keys(anime: anime, tmdb: shows);
+    }
 
     /// <summary>A TMDB link names an episode, movie or show; the show of an episode is looked up in the store.</summary>
     private string? ShowOf(MetadataGuid id)

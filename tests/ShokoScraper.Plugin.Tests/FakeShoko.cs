@@ -177,7 +177,7 @@ internal sealed class FakeShoko
         return movie.Object;
     }
 
-    public void TmdbShow(int showId, string title, int year, int? tvdb = null, string? imdb = null, params Mock<IShokoSeries>[] linkedSeries)
+    public Mock<ISeries> TmdbShow(int showId, string title, int year, int? tvdb = null, string? imdb = null, params Mock<IShokoSeries>[] linkedSeries)
     {
         var ids = new List<MetadataGuid>();
         if (tvdb is { } tvdbId)
@@ -195,6 +195,7 @@ internal sealed class FakeShoko
         show.Setup(s => s.MetadataSeriesCrossReferences).Returns([]);
         show.Setup(s => s.MetadataEpisodeCrossReferences).Returns([]);
         Metadata.Setup(m => m.GetSeries(Guid("series", showId))).Returns(show.Object);
+        return show;
     }
 
     /// <summary>Makes the AniDB entry count as linked to TMDB somewhere.</summary>

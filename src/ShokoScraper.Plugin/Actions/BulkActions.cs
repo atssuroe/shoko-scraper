@@ -73,6 +73,32 @@ public class PurgeAllSidecarsAction(SidecarSync sync, ISidecarSettings settings)
     public Task Execute(IProgress<decimal> progress, CancellationToken token) => sync.PurgeAllAsync(token);
 }
 
+/// <summary>Deletes every image the plugin copied that is still exactly as written; text files stay (artwork bible section 10).</summary>
+public class PurgeArtworkAction(SidecarSync sync, ISidecarSettings settings) : IScheduledAction
+{
+    /// <inheritdoc />
+    public string Name => "Shoko Scraper: Purge Artwork";
+
+    /// <inheritdoc />
+    public string? Description => "Deletes every poster, backdrop, logo, banner and still the plugin copied. Images you replaced by hand stay, and so do the .plexmatch and NFO files.";
+
+    /// <inheritdoc />
+    public ActionCategory Category => ActionCategory.PluginInferred;
+
+    /// <inheritdoc />
+    public bool RequiresConfirmation => true;
+
+    /// <inheritdoc />
+    public string? ConfirmationMessage => "Delete every image Shoko Scraper copied next to the media? Turn off 'Write artwork' first, or the next change to a show copies its images again.";
+
+    /// <inheritdoc />
+    public Task<ActionValidationResult?> Validate(CancellationToken token)
+        => Task.FromResult(BulkRefusal.For(sync, settings, needsEnabled: false));
+
+    /// <inheritdoc />
+    public Task Execute(IProgress<decimal> progress, CancellationToken token) => sync.PurgeArtworkAsync(token);
+}
+
 internal static class BulkRefusal
 {
     public static ActionValidationResult? For(SidecarSync sync, ISidecarSettings settings, bool needsEnabled)

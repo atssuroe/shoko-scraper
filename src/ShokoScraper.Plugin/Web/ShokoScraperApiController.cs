@@ -174,6 +174,7 @@ public class ShokoScraperApiController(
             Fanart = new { config.FanartEnabled, KeySet = config.ToFanartKeys().HasAny },
             config.Numbering,
             NumberingAdvice = config.NumberingAdvice(),
+            Artwork = ArtworkStatus(config),
             Queued = worker.QueueLength,
             BulkRunning = sync.IsBulkRunning,
             LastLibraryAudit = sync.LastLibraryAudit?.At,
@@ -223,6 +224,7 @@ public class ShokoScraperApiController(
             "audit" => scheduledActions.GetScheduledAction<AuditAllSidecarsAction>(),
             "purge" => scheduledActions.GetScheduledAction<PurgeAllSidecarsAction>(),
             "fanart" => scheduledActions.GetScheduledAction<FetchFanartImagesAction>(),
+            "purge-artwork" => scheduledActions.GetScheduledAction<PurgeArtworkAction>(),
             _ => null,
         };
         if (info is null)
@@ -232,6 +234,22 @@ public class ShokoScraperApiController(
         return refusal is null
             ? JsonContent(new { Queued = true })
             : JsonContent(new { Errors = new { Action = new[] { refusal.Reason } } }, 409);
+    }
+
+    // Owned artwork from the ledger (no disk reads), and the slot counts of the last full rebuild or audit.
+    private object ArtworkStatus(ShokoScraperConfig config)
+    {
+        var images = ledgerStore.Ledger.All().Where(entry => entry.IsImage).ToList();
+        return new
+        {
+            config.ArtworkEnabled,
+            Files = images.Count,
+            // A hard link takes no extra space.
+            Megabytes = Math.Round(images.Where(entry => entry.Kind != ShokoScraper.Core.Sync.LedgerEntryKind.Link).Sum(entry => entry.Size ?? 0) / 1048576.0, 1),
+            Empty = sync.LastLibrary?.ArtworkEmpty,
+            Waiting = sync.LastLibrary?.ArtworkWaiting,
+            LinkFallbackFolders = sync.LinkFallbackFolders,
+        };
     }
 
     /// <summary>

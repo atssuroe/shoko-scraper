@@ -40,6 +40,7 @@ public class RegistrationTests
         services.AddTransient<RebuildAllSidecarsAction>();
         services.AddTransient<AuditAllSidecarsAction>();
         services.AddTransient<PurgeAllSidecarsAction>();
+        services.AddTransient<PurgeArtworkAction>();
         services.AddTransient<ShokoScraperApiController>();
         services.AddTransient<ShokoScraper.Plugin.Fanart.FetchFanartImagesAction>();
 
@@ -49,6 +50,7 @@ public class RegistrationTests
         Assert.Contains(provider.GetServices<IHostedService>(), service => service is ShokoEventBridge);
         Assert.NotNull(provider.GetRequiredService<RebuildAllSidecarsAction>());
         Assert.NotNull(provider.GetRequiredService<PurgeAllSidecarsAction>());
+        Assert.NotNull(provider.GetRequiredService<PurgeArtworkAction>());
 
         // Shoko takes the registered singleton as the contributor (GetServiceOrCreateInstance), so there is one client.
         var contributor = provider.GetRequiredService<ShokoScraper.Plugin.Fanart.FanartImageContributor>();

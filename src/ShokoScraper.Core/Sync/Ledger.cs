@@ -79,6 +79,7 @@ public sealed class Ledger
     };
 
     private readonly Dictionary<string, LedgerEntry> _entries;
+    private readonly Dictionary<string, DateTimeOffset> _imageRequests = new(StringComparer.Ordinal);
     private readonly Lock _lock = new();
 
     /// <summary>An empty ledger.</summary>
@@ -140,7 +141,29 @@ public sealed class Ledger
     public void Clear()
     {
         lock (_lock)
+        {
             _entries.Clear();
+            _imageRequests.Clear();
+        }
+    }
+
+    /// <summary>
+    ///   Records a request for Shoko to download an image, unless one was made within <paramref name="interval"/>
+    ///   (artwork bible section 8: at most once a day per image). Returns whether to request it now.
+    /// </summary>
+    public bool TryRecordImageRequest(string imageId, DateTimeOffset now, TimeSpan interval)
+    {
+        lock (_lock)
+        {
+            if (_imageRequests.TryGetValue(imageId, out var last) && now - last < interval)
+                return false;
+            _imageRequests[imageId] = now;
+
+            // Requests older than a week say nothing any more.
+            foreach (var stale in _imageRequests.Where(pair => now - pair.Value > TimeSpan.FromDays(7)).Select(pair => pair.Key).ToList())
+                _imageRequests.Remove(stale);
+            return true;
+        }
     }
 
     /// <summary>SHA-256 of some content, lowercase hex.</summary>
@@ -155,6 +178,8 @@ public sealed class Ledger
 
         var document = JsonSerializer.Deserialize<LedgerDocument>(fileSystem.ReadAllBytes(file), Json)
             ?? throw new InvalidOperationException($"Ledger '{file}' is empty.");
+        foreach (var (imageId, at) in document.ImageRequests ?? new Dictionary<string, DateTimeOffset>())
+            ledger._imageRequests[imageId] = at;
         if (document.Version is < TextOnlyVersion or > ImageVersion)
             throw new InvalidOperationException($"Ledger '{file}' has version {document.Version}; this build reads {TextOnlyVersion} and {ImageVersion}.");
         foreach (var entry in document.Entries)
@@ -167,9 +192,13 @@ public sealed class Ledger
     {
         var entries = All();
         var version = entries.Any(entry => !entry.IsText) ? ImageVersion : TextOnlyVersion;
-        var bytes = JsonSerializer.SerializeToUtf8Bytes(new LedgerDocument(version, entries), Json);
+        Dictionary<string, DateTimeOffset>? requests;
+        lock (_lock)
+            requests = _imageRequests.Count == 0 ? null : new Dictionary<string, DateTimeOffset>(_imageRequests.OrderBy(pair => pair.Key, StringComparer.Ordinal));
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(new LedgerDocument(version, entries, requests), Json);
         AtomicFileWriter.Write(fileSystem, file, bytes);
     }
 
-    private sealed record LedgerDocument(int Version, IReadOnlyList<LedgerEntry> Entries);
+    // ImageRequests is omitted when empty; a v1 build reading it ignores the unknown property.
+    private sealed record LedgerDocument(int Version, IReadOnlyList<LedgerEntry> Entries, Dictionary<string, DateTimeOffset>? ImageRequests = null);
 }

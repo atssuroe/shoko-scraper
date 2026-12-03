@@ -63,7 +63,39 @@ The plugin has its own page: *Settings → Plugins → Shoko Scraper* in the Web
 
 To check a single series, use **Dry-run audit** on the same page: it shows every file it would write, with the
 exact content, for that series and every AniDB entry on the same TMDB show. Its *Artwork* section previews the images v2 will
-copy, following the *Artwork (preview)* settings; no image is written yet.
+copy, following the *Artwork* settings, and what a real pass would copy, link or leave alone.
+
+## Artwork
+
+With *Settings → Artwork → Write artwork* on, the plugin copies the images Shoko has **already downloaded** next to the
+media, under names Plex, Jellyfin and Kodi all read ([design](docs/artwork-design-bible.md)). It never downloads from a
+site itself: an image Shoko has not downloaded yet is requested from Shoko (at most once a day) and copied when it
+arrives. Nothing is resized or converted; only JPEG and PNG are written.
+
+| File | Where |
+|---|---|
+| `poster`, `fanart`, `clearlogo.png`, `banner` | the show folder (and a film's own folder) |
+| `season01-poster`, `season-specials-poster` | the show folder |
+| `Season01` (Plex) | an AniDB entry folder that is exactly one season |
+| `<video>-thumb` (Jellyfin, Kodi) and `<video>` (Plex, a hard link to it) | beside each episode |
+
+- **Art source:** *Shoko* uses what Shoko shows (set a poster as preferred in Shoko and it follows); *TMDB* or *AniDB*
+  prefer that site's images. The plugin page's *Images* view shows every image, banners included.
+- **Off by default after an upgrade**, on for a new install, so an update never starts copying unasked. Turning it off
+  leaves copied images in place; *Purge artwork* removes them (images you replaced by hand stay).
+- A large library is filled over several passes (*Most MB copied per pass*, 200 by default). The dashboard shows the
+  files, their size, slots still waiting for Shoko, and slots Shoko has no image for.
+- Images you put there yourself (or Jellyfin's image saver) are never overwritten; they are listed as conflicts.
+
+One-time setup on the servers:
+
+- **Plex:** library *Advanced* → **Use local assets: on**. Shows that already have a poster picked need one
+  *Refresh Metadata*. With the Plex NFO agent, set *Plex agent* to *Plex NFO agent* in the plugin's Artwork settings.
+- **Jellyfin:** library → **Save artwork into media folders: off** (otherwise it writes its own `poster.jpg` beside
+  the plugin's). Existing items need *Refresh metadata → Replace existing images* once.
+- **Kodi:** scan as usual with NFO reading on; *Refresh* an already-scanned show once.
+- **Shoko:** *Settings → Metadata* image settings decide what Shoko downloads: enable posters, backdrops, logos (and
+  episode thumbnails) with at least one each, or those slots stay empty.
 
 ## Episode numbering
 
@@ -104,7 +136,7 @@ Preferred* does, and v2 will follow that choice when it writes `banner.jpg`. An 
 
 Banners only by default; logos, backgrounds and posters can be ticked too. fanart.tv shows a new image to personal
 keys after 2 days. The images go through Shoko's image settings for the *fanart.tv* source (banners are on by
-default). Writing them into the media folders comes with v2.
+default). With *Write artwork* on, the chosen banner is copied to the show folder as `banner.jpg`.
 
 ## Media server setup
 
@@ -176,6 +208,8 @@ On the plugin page. The ones worth knowing:
 | Use the preferred TMDB ordering | on | Follow the show's TMDB episode group set in Shoko |
 | Only these managed folders / Never write into | all / none | Keep the plugin out of drop or staging folders |
 | File mode | inherit | e.g. `0664` when the media server runs as another user (Docker) |
+| Write artwork | off after an upgrade, on for a new install | Copy Shoko's images next to the media (see Artwork) |
+| Art source | Shoko | Shoko, TMDB or AniDB images first |
 | fanart.tv: personal API key | not set | Turns on fanart.tv images in Shoko (see above) |
 | fanart.tv: banners / logos / backgrounds / posters | on / off / off / off | Which fanart.tv images Shoko gets |
 
@@ -190,6 +224,8 @@ Saving a setting that changes what is written re-renders every series (the fanar
 - **No fanart.tv images:** look for `fanart.tv refused the API key` in the log (re-enter the key), check that the
   show has a TMDB link (fanart.tv is asked by TMDB ID), and that Shoko's image settings for the *fanart.tv* source
   download banners. A show fanart.tv does not know simply gets none.
+- **Artwork slots stay empty:** Shoko has no image of that type, or has not downloaded it. Check Shoko's image
+  settings; the dashboard counts both. A `poster.jpg` the plugin did not write is a conflict and is left alone.
 - **Remove everything the plugin wrote:** **Purge all** on the plugin page. Files you edited by hand (marker
   removed) are left in place.
 - **Known limits:** a folder holding two different shows gets per-episode NFO files but no `.plexmatch`; a video
@@ -253,6 +289,7 @@ UPDATE_GOLDEN=1 dotnet test tests/ShokoScraper.Core.Tests
 | v2 A1 — Artwork core: image selector and planner | **done**: 21 planner golden cases, selector and v1-contract tests |
 | v2 A2 — Image diff and ledger v2 | **done**: copy, hard link, stale, budget, purge and migration tests |
 | v2 A3 — Shoko images and the audit's artwork preview | **built**; dry runs of 5 real series to check |
+| v2 A4 — Artwork written by the worker | **built**: image events, download requests, budget, dashboard, Purge artwork; A-T1 to A-T6 to go |
 | Numbering modes N1 — core (TMDB, absolute, AniDB) | **done**: 16 golden cases, mode-switch test; not selectable yet (N3) |
 | Numbering modes N2 — resolver (absolute and AniDB numbers) | **built**: shown in the dry-run audit; check on real series |
 | Numbering modes N3 — setting, page, artwork | **built**; server checks N-T0 and acceptance N-T1/N-T2 to go |

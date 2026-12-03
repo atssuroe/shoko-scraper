@@ -415,6 +415,22 @@ public class LedgerMigrationTests
     }
 
     [Fact]
+    public void Image_download_requests_are_throttled_and_survive_a_restart()
+    {
+        var ledger = new Ledger(PathRules.Ordinal);
+        var now = new DateTimeOffset(2026, 12, 3, 0, 0, 0, TimeSpan.Zero);
+
+        Assert.True(ledger.TryRecordImageRequest("img-1", now, TimeSpan.FromHours(24)));
+        Assert.False(ledger.TryRecordImageRequest("img-1", now.AddHours(23), TimeSpan.FromHours(24)));
+        ledger.Save(_disk, File);
+        var loaded = Ledger.Load(_disk, File, PathRules.Ordinal);
+
+        Assert.False(loaded.TryRecordImageRequest("img-1", now.AddHours(23), TimeSpan.FromHours(24)));
+        Assert.True(loaded.TryRecordImageRequest("img-1", now.AddHours(25), TimeSpan.FromHours(24)));
+        Assert.Contains("\"version\": 1", Encoding.UTF8.GetString(_disk.Files[File]));   // requests alone keep version 1
+    }
+
+    [Fact]
     public void A_ledger_from_a_newer_build_is_refused()
     {
         _disk.AddFile(File, Encoding.UTF8.GetBytes("""{ "version": 3, "entries": [] }"""));

@@ -373,6 +373,17 @@ The same discipline as v1: each milestone's exit check passes before the next st
    - Sizes are the lengths of Shoko's local files, as A2 requires; an image whose file is missing counts as not downloaded.
    - Artwork settings re-render nothing until A4, which re-queues shows itself.
 5. **A4 — Worker integration (1 session).** Image-change event (or the scheduled refresh), `DownloadImages` requests with the 24 h throttle, settings page group, dashboard counters. *Exit:* A-T1 to A-T6 pass.
+   **Built 2026-12-03** (A-T1 to A-T6 on the live servers to go): the sync pass runs the artwork step after each show's
+   text files when *Write artwork* is on (resolver, planner in the chosen numbering, image diff, executor), sharing one
+   byte budget across the pass; shows with copies left, or with images Shoko is downloading, are re-checked (30 s and
+   15 min). Shoko's image events (`ImageAdded`, `ImageUpdated`, `ImageDownloaded`, `ImageRemoved`, and the three
+   cross-reference events, which include *Set As Preferred*) re-queue the shows using the image, so no daily refresh
+   action was needed. Missing chosen images are requested with `IImageManager.ScheduleDownloadOfImage`, at most once
+   a day per image (`Ledger.TryRecordImageRequest`, kept in the ledger file). *Purge artwork* (scheduled action and
+   page button) and *Purge all* remove owned images only. Artwork turns on for a new install and stays off on an
+   upgrade, decided once at the first start (`ArtworkDefaultApplied`). Dashboard: artwork files and size, waiting and
+   empty slots, folders where hard links fell back to copies. An artwork failure is logged and never stops a show's
+   sidecars.
 6. **A5 — Hardening and release (1–2 sessions).** A-T7 to A-T9, README additions from section 11, release notes (upgrade default off; no downgrade). *Exit:* all A-T and v1 T1–T11 pass on the NAS.
 7. **F0 — fanart.tv spike.** **Done 2026-12-02** from fanart.tv's OpenAPI specification (v3.2): endpoints, key rules and JSON shape are in `docs/shoko-api-notes.md` section 8. The first call with a real key is F-T1.
 8. **F1 — fanart.tv contributor (1 session).** **Built 2026-12-02**: `Core/Fanart` (parser, client), `Plugin/Fanart` (source, contributor, *Fetch fanart.tv Images* action), the settings and page fields, 45 tests. It does not depend on A1–A4: banners show up in Shoko's own Images tab as soon as it ships, so it can go out in a v1.x release before artwork files are written. *Exit:* F-T1 and F-T2 pass on a live server.

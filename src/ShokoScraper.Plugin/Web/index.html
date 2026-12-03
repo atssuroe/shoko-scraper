@@ -110,6 +110,7 @@
       <button id="run-audit">Audit library</button>
       <button id="view-audit" hidden>View last library audit</button>
       <button id="run-fanart" hidden title="Queues Shoko's image jobs for every TMDB show and movie, which adds fanart.tv images. Already downloaded images are kept.">Fetch fanart.tv images</button>
+      <button id="run-purge-artwork" class="danger" hidden>Purge artwork</button>
       <button id="run-purge" class="danger">Purge all</button>
       <span class="status" id="run-status"></span>
     </div>
@@ -436,21 +437,25 @@ const SETTINGS = [
   { group: "Timing", key: "debounceSeconds", type: "int", min: 0, max: 300, label: "Quiet period (seconds)" },
   { group: "Timing", key: "maxDelaySeconds", type: "int", min: 1, max: 3600, label: "Longest wait (seconds)" },
   { group: "Timing", key: "rebuildOnStartup", type: "bool", label: "Rebuild everything at startup" },
-  { group: "Artwork (preview)", key: "artworkSource", type: "enum", label: "Art source", hint: "Shown in the dry-run audit's Artwork section; image files are written from a later release.", options: [["Shoko", "Shoko (what Shoko shows)"], ["Tmdb", "TMDB"], ["Anidb", "AniDB"]] },
-  { group: "Artwork (preview)", key: "artworkSourceFallback", type: "bool", label: "Fall back to the other source", hint: "AniDB has only posters: with AniDB chosen, backdrops, logos and stills come from TMDB." },
-  { group: "Artwork (preview)", key: "respectShokoPreferred", type: "bool", label: "Use the image set as preferred in Shoko" },
-  { group: "Artwork (preview)", key: "imageLanguages", type: "lines", label: "Image languages", hint: "One code per line, in order; 'original' is the show's own language, 'any' anything else." },
-  { group: "Artwork (preview)", key: "textlessBackdrops", type: "bool", label: "Prefer backdrops and stills without text" },
-  { group: "Artwork (preview)", key: "artworkForPlex", type: "bool", label: "For Plex" },
-  { group: "Artwork (preview)", key: "artworkForJellyfin", type: "bool", label: "For Jellyfin" },
-  { group: "Artwork (preview)", key: "artworkForKodi", type: "bool", label: "For Kodi" },
-  { group: "Artwork (preview)", key: "plexAgent", type: "enum", label: "Plex agent", hint: "With the Plex NFO agent, Plex-only names (Season01.jpg, <video>.jpg) are not written.", options: [["Series", "Plex Series / Plex Movie"], ["Nfo", "Plex NFO agent"]] },
-  { group: "Artwork (preview)", key: "artPosters", type: "bool", label: "Posters" },
-  { group: "Artwork (preview)", key: "artBackdrops", type: "bool", label: "Backdrops" },
-  { group: "Artwork (preview)", key: "artLogos", type: "bool", label: "Logos" },
-  { group: "Artwork (preview)", key: "artBanners", type: "bool", label: "Banners" },
-  { group: "Artwork (preview)", key: "artSeasonPosters", type: "bool", label: "Season posters" },
-  { group: "Artwork (preview)", key: "artEpisodeThumbs", type: "bool", label: "Episode stills" },
+  { group: "Artwork", key: "artworkEnabled", type: "bool", label: "Write artwork", hint: "Copy the posters, backdrops, logos, banners, season posters and episode stills Shoko has downloaded next to the media. Off: images already copied stay until Purge artwork." },
+  { group: "Artwork", key: "artworkSource", type: "enum", label: "Art source", hint: "Shoko: what Shoko shows (its preferred, then default image). TMDB or AniDB: that site's images first.", options: [["Shoko", "Shoko (what Shoko shows)"], ["Tmdb", "TMDB"], ["Anidb", "AniDB"]] },
+  { group: "Artwork", key: "artworkSourceFallback", type: "bool", label: "Fall back to the other source", hint: "AniDB has only posters: with AniDB chosen, backdrops, logos and stills come from TMDB." },
+  { group: "Artwork", key: "respectShokoPreferred", type: "bool", label: "Use the image set as preferred in Shoko" },
+  { group: "Artwork", key: "imageLanguages", type: "lines", label: "Image languages", hint: "One code per line, in order; 'original' is the show's own language, 'any' anything else." },
+  { group: "Artwork", key: "textlessBackdrops", type: "bool", label: "Prefer backdrops and stills without text" },
+  { group: "Artwork", key: "artworkForPlex", type: "bool", label: "For Plex" },
+  { group: "Artwork", key: "artworkForJellyfin", type: "bool", label: "For Jellyfin" },
+  { group: "Artwork", key: "artworkForKodi", type: "bool", label: "For Kodi" },
+  { group: "Artwork", key: "plexAgent", type: "enum", label: "Plex agent", hint: "With the Plex NFO agent, Plex-only names (Season01.jpg, <video>.jpg) are not written.", options: [["Series", "Plex Series / Plex Movie"], ["Nfo", "Plex NFO agent"]] },
+  { group: "Artwork", key: "artPosters", type: "bool", label: "Posters" },
+  { group: "Artwork", key: "artBackdrops", type: "bool", label: "Backdrops" },
+  { group: "Artwork", key: "artLogos", type: "bool", label: "Logos" },
+  { group: "Artwork", key: "artBanners", type: "bool", label: "Banners" },
+  { group: "Artwork", key: "artSeasonPosters", type: "bool", label: "Season posters" },
+  { group: "Artwork", key: "artEpisodeThumbs", type: "bool", label: "Episode stills" },
+  { group: "Artwork", key: "dedupeWithHardlinks", type: "bool", label: "Hard-link the second still name", hint: "Saves disk space; falls back to a copy where links do not work (SMB)." },
+  { group: "Artwork", key: "artworkMaxMbPerPass", type: "int", min: 1, max: 100000, label: "Most MB copied per pass", hint: "A first build of a large library is spread over several passes." },
+  { group: "Artwork", key: "requestMissingImages", type: "bool", label: "Ask Shoko to download missing images", hint: "At most once a day per image, through Shoko's own queue." },
   { group: "fanart.tv", key: "fanartEnabled", type: "bool", label: "Use fanart.tv", hint: "Adds fanart.tv images to TMDB shows and movies in Shoko, which downloads them. Nothing happens without a key." },
   { group: "fanart.tv", key: "fanartPersonalKey", type: "secret", label: "Personal API key", hint: "From your fanart.tv account, Personal API Keys. Sent only to fanart.tv, never shown again here." },
   { group: "fanart.tv", key: "fanartProjectKey", type: "secret", label: "Project API key (optional)", hint: "Only if you have one. A personal key alone is enough." },
@@ -630,10 +635,19 @@ async function loadStatus() {
       stat(status.enabled ? (status.dryRun ? "Dry run" : "On") : "Off", "Writing"),
       stat(status.ownedFiles, "Files written by the plugin"),
       stat(status.queued, "Shows waiting"),
-      stat(status.bulkRunning ? "Running" : "Idle", "Rebuild / audit / purge"));
+      stat(status.bulkRunning ? "Running" : "Idle", "Rebuild / audit / purge"),
+      ...(status.artwork && (status.artwork.artworkEnabled || status.artwork.files > 0)
+        ? [stat(status.artwork.files, "Artwork files"), stat(status.artwork.megabytes + " MB", "Artwork on disk")] : []));
+    $("run-purge-artwork").hidden = !(status.artwork && status.artwork.files > 0);
     $("view-audit").hidden = !status.lastLibraryAudit;
     const advice = $("advice");
-    advice.replaceChildren(...(status.numberingAdvice || []).map(text => { const item = document.createElement("li"); item.textContent = text; return item; }));
+    const notes = [...(status.numberingAdvice || [])];
+    if (status.artwork && status.artwork.artworkEnabled) {
+      if (status.artwork.waiting) notes.push(status.artwork.waiting + " artwork slot(s) wait for Shoko to download their image; they fill in on their own.");
+      if (status.artwork.empty) notes.push(status.artwork.empty + " artwork slot(s) have no image in Shoko. Check Shoko's image settings (Settings → Metadata → images) if many are empty.");
+      for (const folder of status.artwork.linkFallbackFolders || []) notes.push("Hard links do not work in " + folder + "; episode stills there are copied instead.");
+    }
+    advice.replaceChildren(...notes.map(text => { const item = document.createElement("li"); item.textContent = text; return item; }));
     advice.hidden = advice.children.length === 0;
     $("run-fanart").hidden = !(status.fanart && status.fanart.fanartEnabled && status.fanart.keySet);
     const library = status.library;
@@ -683,8 +697,10 @@ async function runBulk(action, confirmText) {
 $("run-rebuild").addEventListener("click", () => runBulk("rebuild"));
 $("run-audit").addEventListener("click", () => runBulk("audit"));
 $("run-fanart").addEventListener("click", () => runBulk("fanart"));
+$("run-purge-artwork").addEventListener("click", () => runBulk("purge-artwork",
+  "Delete every image Shoko Scraper copied? Images you replaced by hand stay, and so do the .plexmatch and NFO files. Turn off Write artwork first, or the next change to a show copies its images again."));
 $("run-purge").addEventListener("click", () => runBulk("purge",
-  "Delete every .plexmatch and NFO file Shoko Scraper wrote? Plex and Jellyfin fall back to file names until they are written again."));
+  "Delete every .plexmatch, NFO and image file Shoko Scraper wrote? Plex and Jellyfin fall back to file names until they are written again."));
 $("view-audit").addEventListener("click", async () => {
   try {
     const audit = await call("GET", "/audit/library");

@@ -282,6 +282,16 @@ public class ShokoScraperConfig : IPluginConfiguration
     [DefaultValue(false)]
     public bool ArtworkEnabled { get; set; }
 
+    /// <summary>
+    ///   Set once, at the first start of a build with artwork: artwork is turned on for a new install and left off on
+    ///   an upgrade, so updating never starts copying gigabytes unasked (artwork bible section 9).
+    /// </summary>
+    [SectionName("Artwork")]
+    [Display(Name = "Artwork default applied")]
+    [DefaultValue(false)]
+    [Visibility(Visibility = global::Shoko.Abstractions.UI.Enums.DisplayVisibility.Hidden)]
+    public bool ArtworkDefaultApplied { get; set; }
+
     /// <summary>Where images come from.</summary>
     [SectionName("Artwork")]
     [Display(Name = "Art source")]
@@ -508,10 +518,8 @@ public class ShokoScraperConfig : IPluginConfiguration
         nameof(FanartEnabled), nameof(FanartPersonalKey), nameof(FanartProjectKey),
         nameof(FanartBanners), nameof(FanartLogos), nameof(FanartBackdrops), nameof(FanartPosters),
 
-        // Artwork is preview-only until the worker writes it (milestone A4), which will re-queue every show itself.
-        nameof(ArtworkEnabled), nameof(ArtworkSource), nameof(ArtworkSourceFallback), nameof(RespectShokoPreferred), nameof(ImageLanguages),
-        nameof(TextlessBackdrops), nameof(ArtworkForPlex), nameof(ArtworkForJellyfin), nameof(ArtworkForKodi), nameof(PlexAgent),
-        nameof(ArtPosters), nameof(ArtBackdrops), nameof(ArtLogos), nameof(ArtBanners), nameof(ArtSeasonPosters), nameof(ArtEpisodeThumbs),
-        nameof(DedupeWithHardlinks), nameof(ArtworkMaxMbPerPass), nameof(RequestMissingImages),
+        // Artwork settings re-queue every show like output settings (artwork bible section 9), except the copy budget
+        // and download requests, which change how fast artwork arrives, not what it is.
+        nameof(ArtworkDefaultApplied), nameof(ArtworkMaxMbPerPass), nameof(RequestMissingImages),
     ];
 }

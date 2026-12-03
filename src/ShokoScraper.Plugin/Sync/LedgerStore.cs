@@ -43,6 +43,9 @@ public sealed class LedgerStore(Func<string> pathFactory, IFileSystem fileSystem
         }
     }
 
+    /// <summary>Whether the ledger file exists, i.e. the plugin has written something on this server before.</summary>
+    public bool HasFile => fileSystem.FileExists(pathFactory());
+
     /// <summary>Saves the ledger.</summary>
     public void Save()
     {

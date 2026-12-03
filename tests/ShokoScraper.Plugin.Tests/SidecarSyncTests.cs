@@ -1,3 +1,5 @@
+using Shoko.Abstractions.Metadata;
+using Shoko.Abstractions.Metadata.Services;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -18,7 +20,7 @@ using Xunit;
 namespace ShokoScraper.Plugin.Tests;
 
 /// <summary>The write pipeline end to end, on fake Shoko data and an in-memory disk.</summary>
-public class SidecarSyncTests
+public partial class SidecarSyncTests
 {
     private const int Show = 209867;
     private const string ShowFolder = FakeShoko.Root + "/Frieren";
@@ -32,6 +34,9 @@ public class SidecarSyncTests
     private readonly LedgerStore _ledger;
     private readonly SidecarSync _sync;
     private readonly Mock<IShokoSeries> _series;
+    private readonly FakeImages _images = new();
+    private readonly Mock<IImageManager> _imageManager = new();
+    private readonly Mock<ISeries> _tmdbShow;
 
     public SidecarSyncTests()
     {
@@ -44,10 +49,10 @@ public class SidecarSyncTests
         var resolver = new IdentityResolver(_shoko.Metadata.Object, _shoko.Clock);
         var collector = new ShowCollector(_shoko.Metadata.Object, _videos.Object, resolver);
         _ledger = new LedgerStore(() => LedgerFile, _fs, NullLogger<LedgerStore>.Instance);
-        _sync = new SidecarSync(collector, _shoko.Metadata.Object, _videos.Object, _settings, _ledger, _fs, _shoko.Clock, NullLogger<SidecarSync>.Instance);
+        _sync = new SidecarSync(collector, _shoko.Metadata.Object, _videos.Object, _settings, _ledger, _fs, _shoko.Clock, NullLogger<SidecarSync>.Instance, new ArtworkResolver(_shoko.Metadata.Object), _images, _imageManager.Object);
 
         _series = _shoko.Series(17617, "Sousou no Frieren");
-        _shoko.TmdbShow(Show, "Frieren", 2023, linkedSeries: [_series]);
+        _tmdbShow = _shoko.TmdbShow(Show, "Frieren", 2023, linkedSeries: [_series]);
         Attach("S1/01.mkv", "S1/02.mkv");
     }
 
@@ -282,7 +287,7 @@ public class SidecarSyncTests
             freshFs.AddFile(path, bytes);
         var ledger = new LedgerStore(() => LedgerFile, freshFs, NullLogger<LedgerStore>.Instance);
         var collector = new ShowCollector(_shoko.Metadata.Object, _videos.Object, new IdentityResolver(_shoko.Metadata.Object, _shoko.Clock));
-        var sync = new SidecarSync(collector, _shoko.Metadata.Object, _videos.Object, _settings, ledger, freshFs, _shoko.Clock, NullLogger<SidecarSync>.Instance);
+        var sync = new SidecarSync(collector, _shoko.Metadata.Object, _videos.Object, _settings, ledger, freshFs, _shoko.Clock, NullLogger<SidecarSync>.Instance, new ArtworkResolver(_shoko.Metadata.Object), _images, _imageManager.Object);
 
         var outcome = await sync.SyncAsync(["anidb:17617"]);
 

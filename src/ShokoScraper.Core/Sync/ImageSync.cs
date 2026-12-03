@@ -88,7 +88,7 @@ public static class ImageDiff
     /// <param name="fileSystem">The disk.</param>
     /// <param name="safety">Where the plugin may write.</param>
     /// <param name="source">Shoko's images, read only to adopt a foreign file.</param>
-    /// <param name="budgetBytes">Most bytes to copy in this pass (<c>artworkMaxBytesPerPass</c>); null for no limit. One copy always runs.</param>
+    /// <param name="budgetBytes">Most bytes to copy in this pass (<c>artworkMaxBytesPerPass</c>, less what earlier shows of the pass copied); null for no limit. One copy always runs while it is above 0.</param>
     /// <param name="anidbAnimeIds">The show's AniDB entries.</param>
     public static ImagePlan Diff(ArtworkResult artwork, Ledger ledger, IFileSystem fileSystem, SafetyRules safety, IImageSource source, long? budgetBytes = null, IEnumerable<int>? anidbAnimeIds = null)
     {
@@ -169,7 +169,8 @@ public static class ImageDiff
             }
 
             var size = image.Size ?? 0;
-            if (budgetBytes is { } budget && spent > 0 && spent + size > budget)
+            // One copy always runs while budget is left; once a pass has spent it all (budget 0), nothing more is copied.
+            if (budgetBytes is { } budget && (spent > 0 || budget <= 0) && spent + size > budget)
             {
                 deferred.Add(path);
                 hasMore = true;

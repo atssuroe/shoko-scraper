@@ -11,6 +11,7 @@ using Microsoft.Extensions.Logging;
 using Shoko.Abstractions.Metadata;
 using Shoko.Abstractions.Metadata.Services;
 using Shoko.Abstractions.Video.Services;
+using ShokoScraper.Core.Artwork;
 using ShokoScraper.Core.Layout;
 using ShokoScraper.Core.Model;
 using ShokoScraper.Core.Render;
@@ -31,7 +32,21 @@ public sealed record ShowRunSummary(
     int Adopted,
     IReadOnlyList<string> Conflicts,
     IReadOnlyList<string> Failures,
-    bool PerFolderLayout = false);
+    bool PerFolderLayout = false,
+    ArtworkRun? Artwork = null);
+
+/// <summary>What one show's artwork step did (artwork bible, milestone A4).</summary>
+/// <param name="Copied">Images copied.</param>
+/// <param name="Linked">Hard links made.</param>
+/// <param name="Deleted">Owned images deleted.</param>
+/// <param name="Unchanged">Images already right.</param>
+/// <param name="Kept">Owned images kept while Shoko downloads their replacement (stale).</param>
+/// <param name="Deferred">Copies left for a later pass by the byte budget.</param>
+/// <param name="BytesCopied">Bytes copied.</param>
+/// <param name="Empty">Slots with no usable image in Shoko.</param>
+/// <param name="Waiting">Slots whose image Shoko has not downloaded yet.</param>
+/// <param name="Requested">Downloads asked of Shoko in this pass.</param>
+public sealed record ArtworkRun(int Copied, int Linked, int Deleted, int Unchanged, int Kept, int Deferred, long BytesCopied, int Empty, int Waiting, int Requested);
 
 /// <summary>A file the plugin writes nothing for, and why.</summary>
 public sealed record SkippedFile(string Path, string Kind, string Reason);
@@ -46,6 +61,8 @@ public sealed record SkippedFile(string Path, string Kind, string Reason);
 /// <param name="PerFolderShows">Shows with no show folder (Layout B): one series per folder in Jellyfin.</param>
 /// <param name="Conflicts">Files left alone because the plugin does not own them.</param>
 /// <param name="Failures">Files that could not be written.</param>
+/// <param name="ArtworkEmpty">Artwork slots with no usable image in Shoko.</param>
+/// <param name="ArtworkWaiting">Artwork slots waiting for a Shoko download.</param>
 public sealed record LibrarySnapshot(
     DateTimeOffset At,
     bool FromAudit,
@@ -55,13 +72,16 @@ public sealed record LibrarySnapshot(
     IReadOnlyList<SkippedFile> Skipped,
     IReadOnlyList<string> PerFolderShows,
     IReadOnlyList<string> Conflicts,
-    IReadOnlyList<string> Failures);
+    IReadOnlyList<string> Failures,
+    int ArtworkEmpty = 0,
+    int ArtworkWaiting = 0);
 
 /// <summary>What a sync pass did.</summary>
 /// <param name="Shows">One summary per show.</param>
 /// <param name="DeferredAnime">AniDB entries of shows held back by pending files; re-check them later.</param>
 /// <param name="Skipped">Files of the collected entries that get nothing written.</param>
-public sealed record SyncOutcome(IReadOnlyList<ShowRunSummary> Shows, IReadOnlyList<int> DeferredAnime, IReadOnlyList<SkippedFile> Skipped);
+/// <param name="Rechecks">Shows to sync again after a delay: copies left by the byte budget, or images Shoko is downloading.</param>
+public sealed record SyncOutcome(IReadOnlyList<ShowRunSummary> Shows, IReadOnlyList<int> DeferredAnime, IReadOnlyList<SkippedFile> Skipped, IReadOnlyList<(string Key, TimeSpan After)>? Rechecks = null);
 
 /// <summary>
 ///   Turns dirty keys into files on disk (design bible section 8, steps 3 to 7): expand to whole shows, resolve,
@@ -78,9 +98,29 @@ public sealed class SidecarSync(
     LedgerStore ledgerStore,
     IFileSystem fileSystem,
     TimeProvider clock,
-    ILogger<SidecarSync> logger)
+    ILogger<SidecarSync> logger,
+    ArtworkResolver artworkResolver,
+    IImageSource imageSource,
+    IImageManager imageManager)
 {
     private const int RecentLimit = 100;
+
+    /// <summary>A show copies again soon after the budget ran out, and later after asking Shoko for images.</summary>
+    private static readonly TimeSpan BudgetRecheck = TimeSpan.FromSeconds(30);
+
+    private static readonly TimeSpan DownloadRecheck = TimeSpan.FromMinutes(15);
+    private static readonly TimeSpan RequestInterval = TimeSpan.FromHours(24);
+    private readonly HashSet<string> _linkWarned = new(StringComparer.Ordinal);
+
+    /// <summary>Managed folders where hard links failed and stills were copied instead.</summary>
+    public IReadOnlyCollection<string> LinkFallbackFolders
+    {
+        get
+        {
+            lock (_linkWarned)
+                return [.. _linkWarned.Order(StringComparer.Ordinal)];
+        }
+    }
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly ConcurrentQueue<ShowRunSummary> _recent = new();
     private int _bulkRunning;
@@ -166,10 +206,11 @@ public sealed class SidecarSync(
                 var config = settings.Current;
                 var ledger = ledgerStore.Ledger;
                 var summary = SyncExecutor.Apply(DiffEngine.PlanPurge(ledger, fileSystem), fileSystem, ledger, new ApplyOptions { DryRun = config.DryRun, Clock = clock });
+                var images = PurgeImages(config.DryRun);
                 if (!config.DryRun)
                     ledgerStore.Save();
-                logger.LogWarning("Shoko Scraper: purge {Mode}: {Deleted} file(s) deleted, {Forgotten} already gone, {Conflicts} left in place (marker removed), {Failures} failure(s).",
-                    config.DryRun ? "(dry run, nothing deleted)" : "finished", summary.Deleted, summary.Forgotten, summary.Conflicts.Count, summary.Failures.Count);
+                logger.LogWarning("Shoko Scraper: purge {Mode}: {Deleted} file(s) and {Images} image(s) deleted, {Forgotten} already gone, {Conflicts} left in place (changed by hand), {Failures} failure(s).",
+                    config.DryRun ? "(dry run, nothing deleted)" : "finished", summary.Deleted, images.Deleted, summary.Forgotten + images.Forgotten, summary.Conflicts.Count + images.Conflicts.Count, summary.Failures.Count + images.Failures.Count);
                 return summary;
             }
             finally
@@ -177,6 +218,30 @@ public sealed class SidecarSync(
                 _gate.Release();
             }
         });
+
+    /// <summary>Deletes every owned image still exactly as written; text files are left (artwork bible section 10).</summary>
+    public Task<ImageSyncSummary> PurgeArtworkAsync(CancellationToken token)
+        => RunBulk(async () =>
+        {
+            await _gate.WaitAsync(token).ConfigureAwait(false);
+            try
+            {
+                var dryRun = settings.Current.DryRun;
+                var summary = PurgeImages(dryRun);
+                if (!dryRun)
+                    ledgerStore.Save();
+                logger.LogWarning("Shoko Scraper: artwork purge {Mode}: {Deleted} image(s) deleted, {Forgotten} already gone, {Conflicts} left in place (changed by hand), {Failures} failure(s).",
+                    dryRun ? "(dry run, nothing deleted)" : "finished", summary.Deleted, summary.Forgotten, summary.Conflicts.Count, summary.Failures.Count);
+                return summary;
+            }
+            finally
+            {
+                _gate.Release();
+            }
+        });
+
+    private ImageSyncSummary PurgeImages(bool dryRun)
+        => ImageSyncExecutor.Apply(ImageDiff.PlanPurge(ledgerStore.Ledger, fileSystem), fileSystem, ledgerStore.Ledger, imageSource, new ApplyOptions { DryRun = dryRun, Clock = clock });
 
     private async Task<T> RunBulk<T>(Func<Task<T>> work)
     {
@@ -223,7 +288,9 @@ public sealed class SidecarSync(
             [.. skipped.Values.OrderBy(file => file.Path, StringComparer.Ordinal)],
             [.. shows.Where(show => show.PerFolderLayout).Select(show => show.ShowKey).Order(StringComparer.Ordinal)],
             [.. shows.SelectMany(show => show.Conflicts).Order(StringComparer.Ordinal)],
-            [.. shows.SelectMany(show => show.Failures).Order(StringComparer.Ordinal)]);
+            [.. shows.SelectMany(show => show.Failures).Order(StringComparer.Ordinal)],
+            shows.Sum(show => show.Artwork?.Empty ?? 0),
+            shows.Sum(show => show.Artwork?.Waiting ?? 0));
         return shows;
     }
 
@@ -242,6 +309,8 @@ public sealed class SidecarSync(
         var safety = new SafetyRules(includedRoots, rules);
         var excluded = new PathGlob(config.ExcludePathGlobs, rules);
         var fileMode = ParseFileMode(config.FileMode);
+        var budgetLeft = (long)config.ArtworkMaxMbPerPass * 1024 * 1024;
+        var rechecks = new List<(string Key, TimeSpan After)>();
 
         // 1. Keys to AniDB entries and show keys, including every show an entry was written into before.
         var anime = new HashSet<int>();
@@ -288,6 +357,7 @@ public sealed class SidecarSync(
             token.ThrowIfCancellationRequested();
             IReadOnlyDictionary<string, byte[]> desired = new Dictionary<string, byte[]>();
             IEnumerable<int>? showAnime = null;
+            IReadOnlyList<FileIdentity>? showFiles = null;
             var perFolder = false;
             if (sets.TryGetValue(showKey, out var set))
             {
@@ -306,6 +376,7 @@ public sealed class SidecarSync(
                 perFolder = render.IsPerFolderLayout;
                 desired = render.Files.Where(pair => !excluded.Matches(pair.Key)).ToDictionary(pair => pair.Key, pair => pair.Value, rules.Comparer);
                 showAnime = set.Files.Select(file => file.AnidbEntry.AnimeId).Where(id => id > 0);
+                showFiles = files;
             }
 
             // Leave alone what the settings put out of reach: excluded paths, and folders deselected in the settings.
@@ -316,11 +387,32 @@ public sealed class SidecarSync(
             var result = SyncExecutor.Apply(plan, fileSystem, ledger, new ApplyOptions { DryRun = dryRun, FileMode = fileMode, Clock = clock });
             changed |= !dryRun && (result.Written + result.Deleted + result.Adopted + result.Forgotten > 0 || result.Conflicts.Any(c => c.ReleaseOwnership));
 
+            // Artwork after the text files, so a server reacting to an NFO finds the art already there for the next
+            // show. Off: owned images stay until Purge artwork (artwork bible section 10). A failure here never stops
+            // the sidecars.
+            var conflicts = result.Conflicts.Select(conflict => $"{conflict.Path} ({conflict.Reason})").ToList();
+            var failures = result.Failures.Select(failure => $"{failure.Path}: {failure.Error}").ToList();
+            ArtworkRun? artwork = null;
+            if (config.ArtworkEnabled)
+            {
+                try
+                {
+                    var outcome = SyncArtwork(showKey, showFiles, set?.ForeignVideoPaths ?? [], showAnime, config, safety, excluded, includedRoots, allRootPaths, dryRun, fileMode, ref budgetLeft, rechecks);
+                    artwork = outcome.Run;
+                    conflicts.AddRange(outcome.Summary.Conflicts.Select(conflict => $"{conflict.Path} ({conflict.Reason})"));
+                    failures.AddRange(outcome.Summary.Failures.Select(failure => $"{failure.Path}: {failure.Error}"));
+                    changed |= !dryRun && (outcome.Summary.Copied + outcome.Summary.Linked + outcome.Summary.Deleted + outcome.Summary.Adopted + outcome.Summary.Forgotten + artwork.Requested > 0
+                        || outcome.Summary.Conflicts.Any(c => c.ReleaseOwnership));
+                }
+                catch (Exception exception) when (exception is not OperationCanceledException)
+                {
+                    logger.LogWarning(exception, "Shoko Scraper: artwork for {ShowKey} failed; its sidecars were still written. Retrying on the next change.", showKey);
+                }
+            }
+
             var summary = new ShowRunSummary(
-                clock.GetUtcNow(), showKey, false, dryRun, result.Written, result.Unchanged, result.Deleted, result.Adopted,
-                [.. result.Conflicts.Select(conflict => $"{conflict.Path} ({conflict.Reason})")],
-                [.. result.Failures.Select(failure => $"{failure.Path}: {failure.Error}")],
-                perFolder);
+                clock.GetUtcNow(), showKey, false, dryRun, result.Written + (artwork?.Copied ?? 0) + (artwork?.Linked ?? 0), result.Unchanged + (artwork?.Unchanged ?? 0), result.Deleted + (artwork?.Deleted ?? 0), result.Adopted,
+                conflicts, failures, perFolder, artwork);
             summaries.Add(summary);
             Log(summary, plan, dryRun);
         }
@@ -334,8 +426,99 @@ public sealed class SidecarSync(
                 _recent.TryDequeue(out _);
         }
 
-        return new SyncOutcome(summaries, [.. deferred.Order()], [.. skipped.DistinctBy(file => file.Path)]);
+        return new SyncOutcome(summaries, [.. deferred.Order()], [.. skipped.DistinctBy(file => file.Path)], [.. rechecks.DistinctBy(recheck => recheck.Key)]);
     }
+
+    // One show's artwork: resolve candidates, plan, diff by image identity and size, apply, ask Shoko for missing images.
+    private (ArtworkRun Run, ImageSyncSummary Summary) SyncArtwork(
+        string showKey,
+        IReadOnlyList<FileIdentity>? files,
+        IReadOnlyList<string> foreign,
+        IEnumerable<int>? showAnime,
+        ShokoScraperConfig config,
+        SafetyRules safety,
+        PathGlob excluded,
+        IReadOnlyList<string> includedRoots,
+        IReadOnlyList<string> allRootPaths,
+        bool dryRun,
+        UnixFileMode? fileMode,
+        ref long budgetLeft,
+        List<(string Key, TimeSpan After)> rechecks)
+    {
+        var rules = safety.Rules;
+        var options = config.ToArtworkOptions();
+        ArtworkResult planned;
+        if (files is null)
+        {
+            // Nothing resolves to the show any more: its owned images go, like its text files.
+            planned = new ArtworkResult(showKey, [], [], []);
+        }
+        else
+        {
+            var candidates = artworkResolver.Resolve(files, options, config.RespectPreferredOrdering);
+            planned = ArtworkPlanner.Plan(showKey, files, foreign, candidates, options, rules, config.NumberingMode, config.PlexmatchFollowsAbsolute);
+            if (planned.IsDeferred)
+                return (new ArtworkRun(0, 0, 0, 0, 0, 0, 0, 0, 0, 0), EmptySummary(dryRun));
+            planned = planned with { Images = [.. planned.Images.Where(image => !excluded.Matches(image.Path))] };
+        }
+
+        var plan = ImageDiff.Diff(planned, ledgerStore.Ledger, fileSystem, safety, imageSource, Math.Max(0, budgetLeft), showAnime);
+        plan = plan with
+        {
+            Actions = [.. plan.Actions.Where(action => !excluded.Matches(action.Path)
+                && !(allRootPaths.Any(root => rules.IsStrictlyUnder(action.Path, root)) && !includedRoots.Any(root => rules.IsStrictlyUnder(action.Path, root))))],
+        };
+        var summary = ImageSyncExecutor.Apply(plan, fileSystem, ledgerStore.Ledger, imageSource, new ApplyOptions { DryRun = dryRun, FileMode = fileMode, Clock = clock });
+        budgetLeft -= dryRun ? plan.PlannedBytes : summary.BytesCopied;
+        if (plan.HasMore)
+            rechecks.Add(("show:" + showKey, BudgetRecheck));
+
+        // Images to fetch: a slot waiting on a download, or a preferred image not downloaded yet. Once a day each.
+        var requested = 0;
+        var missing = planned.Slots.Select(slot => slot.Choice.Missing).OfType<ImageInfo>().DistinctBy(image => image.ImageId).ToList();
+        if (missing.Count > 0)
+        {
+            rechecks.Add(("show:" + showKey, DownloadRecheck));
+            if (config.RequestMissingImages && !dryRun)
+            {
+                foreach (var image in missing)
+                {
+                    if (!ledgerStore.Ledger.TryRecordImageRequest(image.ImageId, clock.GetUtcNow(), RequestInterval)
+                        || !Guid.TryParse(image.ImageId, out var id) || imageManager.GetImageByID(id, false) is not { } shokoImage)
+                        continue;
+                    _ = imageManager.ScheduleDownloadOfImage(shokoImage, false);
+                    requested++;
+                }
+
+                if (requested > 0)
+                    logger.LogInformation("Shoko Scraper: {ShowKey}: asked Shoko to download {Count} image(s) the artwork needs.", showKey, requested);
+            }
+        }
+
+        // Hard links failing in a managed folder (SMB, some FUSE mounts): copied instead; said once per folder.
+        foreach (var path in summary.LinkFallbacks)
+        {
+            var root = allRootPaths.FirstOrDefault(candidate => rules.IsStrictlyUnder(path, candidate)) ?? PathRules.FolderOf(path);
+            bool first;
+            lock (_linkWarned)
+                first = _linkWarned.Add(root);
+            if (first)
+                logger.LogWarning("Shoko Scraper: hard links do not work in '{Folder}'; episode stills there are copied instead (more disk space, nothing else changes).", root);
+        }
+
+        if (summary.Copied + summary.Linked + summary.Deleted + summary.Conflicts.Count + summary.Failures.Count > 0)
+            logger.LogInformation("Shoko Scraper: {ShowKey}: artwork {Verb} {Copied} copied ({Megabytes:0.0} MB), {Linked} linked, {Deleted} deleted, {Kept} kept while Shoko downloads, {Deferred} left for later, {Conflicts} conflict(s), {Failures} failure(s).",
+                showKey, dryRun ? "would be" : "", summary.Copied, summary.BytesCopied / 1048576.0, summary.Linked, summary.Deleted, summary.Kept, summary.Deferred, summary.Conflicts.Count, summary.Failures.Count);
+
+        var run = new ArtworkRun(
+            summary.Copied, summary.Linked, summary.Deleted, summary.Unchanged, summary.Kept, summary.Deferred, summary.BytesCopied,
+            planned.Slots.Count(slot => slot.Choice.State == SlotState.Empty),
+            planned.Slots.Count(slot => slot.Choice.State == SlotState.NotLocal),
+            requested);
+        return (run, summary);
+    }
+
+    private static ImageSyncSummary EmptySummary(bool dryRun) => new(0, 0, [], 0, 0, 0, 0, 0, 0, 0, [], [], dryRun);
 
     /// <summary>The AniDB entries behind a show key: what the ledger recorded, and what Shoko links to it now.</summary>
     private IEnumerable<int> AnimeOfShow(string showKey, Ledger ledger)
