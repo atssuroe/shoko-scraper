@@ -63,7 +63,21 @@
         ]
       },
       "seasonPosters": {},
-      "episodeThumbs": {}
+      "episodeThumbs": {},
+      "entryPosters": {
+        "4242": [
+          {
+            "imageId": "anidb-4242-poster",
+            "kind": "Poster",
+            "source": "Anidb",
+            "format": "Jpeg",
+            "size": 100000,
+            "width": 600,
+            "height": 850,
+            "isDefault": true
+          }
+        ]
+      }
     }
   },
   "options": {}

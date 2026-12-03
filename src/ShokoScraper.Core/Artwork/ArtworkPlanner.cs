@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using ShokoScraper.Core.Layout;
 using ShokoScraper.Core.Model;
+using ShokoScraper.Core.Render;
 
 namespace ShokoScraper.Core.Artwork;
 
@@ -23,7 +24,12 @@ public static class ArtworkPlanner
     /// <param name="artwork">The candidate images.</param>
     /// <param name="options">The artwork settings.</param>
     /// <param name="rules">Path comparison for the library.</param>
-    public static ArtworkResult Plan(string showKey, IReadOnlyList<FileIdentity> files, IReadOnlyCollection<string> foreignVideoPaths, ShowArtwork artwork, ArtworkOptions options, PathRules rules)
+    /// <param name="numbering">
+    ///   The numbering the NFO files use (numbering-modes design, section 5). Jellyfin's and Kodi's art follows the
+    ///   NFO layout; Plex's season names follow what <c>.plexmatch</c> tells Plex.
+    /// </param>
+    /// <param name="plexmatchFollowsAbsolute">In absolute numbering, whether <c>.plexmatch</c> follows it.</param>
+    public static ArtworkResult Plan(string showKey, IReadOnlyList<FileIdentity> files, IReadOnlyCollection<string> foreignVideoPaths, ShowArtwork artwork, ArtworkOptions options, PathRules rules, NumberingMode numbering = NumberingMode.Tmdb, bool plexmatchFollowsAbsolute = true)
     {
         var builder = new Builder(showKey, artwork, options, rules);
 
@@ -33,9 +39,47 @@ public static class ArtworkPlanner
         if (!options.Enabled || options.Targets == ArtworkTargets.None)
             return builder.Result();
 
-        var episodes = files.Where(file => file.Kind == MediaKind.Episode && file.Episodes.Count > 0).ToList();
-        if (episodes.Count > 0)
-            builder.AddShow(LayoutPlanner.PlanShow(showKey, episodes, foreignVideoPaths, rules));
+        var numbered = Numbering.Apply(files, numbering).Files;
+        var episodes = numbered.Where(file => file.Kind == MediaKind.Episode && file.Episodes.Count > 0).ToList();
+        var tmdbEpisodes = files.Where(file => file.Kind == MediaKind.Episode && file.Episodes.Count > 0).ToList();
+        switch (numbering)
+        {
+            case NumberingMode.Tmdb when episodes.Count > 0:
+                builder.AddShow(LayoutPlanner.PlanShow(showKey, episodes, foreignVideoPaths, rules), artwork, plexSeasonAliases: true);
+                break;
+
+            case NumberingMode.Absolute when episodes.Count > 0:
+            {
+                // Season 1 is the whole run, so its poster is the show's. Plex sees absolute only through .plexmatch.
+                var seasons = new Dictionary<int, IReadOnlyList<ImageInfo>>(artwork.SeasonPosters) { [1] = artwork.For(ArtSlot.ShowPoster) };
+                builder.AddShow(LayoutPlanner.PlanShow(showKey, episodes, foreignVideoPaths, rules), artwork with { SeasonPosters = seasons }, plexSeasonAliases: plexmatchFollowsAbsolute);
+                if (!plexmatchFollowsAbsolute && tmdbEpisodes.Count > 0)
+                    builder.AddPlexSeasonAliases(LayoutPlanner.PlanShow(showKey, tmdbEpisodes, foreignVideoPaths, rules), artwork);
+                break;
+            }
+
+            case NumberingMode.Anidb when episodes.Count > 0:
+            {
+                // Each entry is a show: its picture is its poster and its one season's; backdrop, logo and banner stay
+                // the TMDB show's. Plex keeps TMDB seasons, so its season names come from the TMDB layout.
+                foreach (var entry in episodes.GroupBy(file => file.ShowKey).OrderBy(group => group.Key, StringComparer.Ordinal))
+                {
+                    var anime = entry.First().AnidbEntry.AnimeId;
+                    var posters = artwork.EntryPosters is { } all && all.TryGetValue(anime, out var found) ? found : [];
+                    var slots = new Dictionary<ArtSlot, IReadOnlyList<ImageInfo>>(artwork.Slots) { [ArtSlot.ShowPoster] = posters };
+                    var seasons = new Dictionary<int, IReadOnlyList<ImageInfo>> { [1] = posters };
+                    if (artwork.SeasonPosters.TryGetValue(0, out var specials))
+                        seasons[0] = specials;
+                    var siblings = episodes.Where(file => file.ShowKey != entry.Key).Select(file => file.VideoPath);
+                    var plan = LayoutPlanner.PlanShow(entry.Key, [.. entry], [.. foreignVideoPaths, .. siblings], rules);
+                    builder.AddShow(plan, artwork with { Slots = slots, SeasonPosters = seasons }, plexSeasonAliases: false, subjectPrefix: entry.Key + " ");
+                }
+
+                if (tmdbEpisodes.Count > 0)
+                    builder.AddPlexSeasonAliases(LayoutPlanner.PlanShow(showKey, tmdbEpisodes, foreignVideoPaths, rules), artwork);
+                break;
+            }
+        }
 
         var movies = files.Where(file => file.Kind == MediaKind.Movie).ToList();
         if (movies.Count > 0)
@@ -70,8 +114,10 @@ public static class ArtworkPlanner
         _ => throw new ArgumentException($"Image {image.ImageId} is not JPEG or PNG and is never written.", nameof(image)),
     };
 
-    private sealed class Builder(string showKey, ShowArtwork artwork, ArtworkOptions options, PathRules rules)
+    private sealed class Builder(string showKey, ShowArtwork initial, ArtworkOptions options, PathRules rules)
     {
+        private ShowArtwork artwork = initial;
+
         private static readonly ArtSlot[] ShowSlots = [ArtSlot.ShowPoster, ArtSlot.ShowBackdrop, ArtSlot.ShowLogo, ArtSlot.ShowBanner];
         private static readonly ArtSlot[] MovieSlots = [ArtSlot.MoviePoster, ArtSlot.MovieBackdrop, ArtSlot.MovieLogo];
 
@@ -101,10 +147,19 @@ public static class ArtworkPlanner
                 KeepStems = [.. _keepStems.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)],
             };
 
-        public void AddShow(ShowPlan plan)
+        // Switches to another show's candidates (an AniDB entry, or the TMDB show again); choices are made afresh.
+        private void Use(ShowArtwork next)
         {
+            artwork = next;
+            _showChoices.Clear();
+            _seasonChoices.Clear();
+        }
+
+        public void AddShow(ShowPlan plan, ShowArtwork art, bool plexSeasonAliases, string subjectPrefix = "")
+        {
+            Use(art);
             if (plan.Layout == LayoutKind.PerFolder)
-                _warnings.Add($"{showKey}: Layout B, so no show or season art; episode stills only.");
+                _warnings.Add($"{plan.ShowKey}: Layout B, so no show or season art; episode stills only.");
 
             foreach (var folder in plan.Folders)
             {
@@ -112,22 +167,36 @@ public static class ArtworkPlanner
                 if (folder.IsShowRoot && !folder.IsPerFolder && !folder.IsShared)
                 {
                     foreach (var slot in ShowSlots.Where(options.Slots.Contains))
-                        Place(slot, "show", ShowChoice(slot), image => [Path.Combine(folder.Path, BaseName(slot) + Extension(image))]);
+                        Place(slot, subjectPrefix + "show", ShowChoice(slot), image => [Path.Combine(folder.Path, BaseName(slot) + Extension(image))]);
 
                     if (options.Slots.Contains(ArtSlot.SeasonPoster))
                         foreach (var season in folder.CoveredFiles.SelectMany(file => file.Episodes).Select(episode => episode.Season).Distinct().Order())
-                            Place(ArtSlot.SeasonPoster, SeasonSubject(season), SeasonChoice(season), image => [Path.Combine(folder.Path, SeasonPosterName(season) + Extension(image))]);
+                            Place(ArtSlot.SeasonPoster, subjectPrefix + SeasonSubject(season), SeasonChoice(season), image => [Path.Combine(folder.Path, SeasonPosterName(season) + Extension(image))]);
                 }
 
                 // Plex's alias in an entry folder that is exactly one regular season, never a poster.jpg there.
-                if (folder.IsSeasonFolder && folder.SingleSeason is > 0 and var single && PlexAliases && options.Slots.Contains(ArtSlot.SeasonPoster))
-                    Place(ArtSlot.SeasonPoster, SeasonSubject(single) + " (Plex)", SeasonChoice(single), image => [Path.Combine(folder.Path, PlexSeasonName(single) + Extension(image))]);
+                if (plexSeasonAliases)
+                    AddPlexSeasonAlias(folder);
 
                 // Stills beside every episode file, in any folder: they name only their own video.
                 if (options.Slots.Contains(ArtSlot.EpisodeThumb))
                     foreach (var file in folder.Files)
                         AddThumb(file);
             }
+        }
+
+        /// <summary>Plex's season names from the layout Plex sees through .plexmatch, when the NFO layout differs.</summary>
+        public void AddPlexSeasonAliases(ShowPlan plan, ShowArtwork art)
+        {
+            Use(art);
+            foreach (var folder in plan.Folders)
+                AddPlexSeasonAlias(folder);
+        }
+
+        private void AddPlexSeasonAlias(FolderPlan folder)
+        {
+            if (folder.IsSeasonFolder && folder.SingleSeason is > 0 and var single && PlexAliases && options.Slots.Contains(ArtSlot.SeasonPoster))
+                Place(ArtSlot.SeasonPoster, SeasonSubject(single) + " (Plex)", SeasonChoice(single), image => [Path.Combine(folder.Path, PlexSeasonName(single) + Extension(image))]);
         }
 
         public void AddMovie(MovieFolderPlan folder)

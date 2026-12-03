@@ -1,0 +1,34 @@
+## tmdb:209867
+/media/Anime/Frieren - Beyond Journey's End/Sousou no Frieren (2026)/Season02.jpg <- tmdb209867-s2-poster
+/media/Anime/Frieren - Beyond Journey's End/Sousou no Frieren (2026)/[Group] Frieren S2 - 01-thumb.jpg <- tmdb209867-still-310001
+/media/Anime/Frieren - Beyond Journey's End/Sousou no Frieren (2026)/[Group] Frieren S2 - 01.jpg <- tmdb209867-still-310001 (link to /media/Anime/Frieren - Beyond Journey's End/Sousou no Frieren (2026)/[Group] Frieren S2 - 01-thumb.jpg)
+/media/Anime/Frieren - Beyond Journey's End/Sousou no Frieren (2026)/[Group] Frieren S2 - 02-thumb.jpg <- tmdb209867-still-310002
+/media/Anime/Frieren - Beyond Journey's End/Sousou no Frieren (2026)/[Group] Frieren S2 - 02.jpg <- tmdb209867-still-310002 (link to /media/Anime/Frieren - Beyond Journey's End/Sousou no Frieren (2026)/[Group] Frieren S2 - 02-thumb.jpg)
+/media/Anime/Frieren - Beyond Journey's End/Sousou no Frieren (2026)/banner.jpg <- tmdb209867-fanart-banner
+/media/Anime/Frieren - Beyond Journey's End/Sousou no Frieren (2026)/clearlogo.png <- tmdb209867-logo-en
+/media/Anime/Frieren - Beyond Journey's End/Sousou no Frieren (2026)/fanart.jpg <- tmdb209867-backdrop-textless
+/media/Anime/Frieren - Beyond Journey's End/Sousou no Frieren (2026)/poster.jpg <- anidb-18897-poster
+/media/Anime/Frieren - Beyond Journey's End/Sousou no Frieren (2026)/season01-poster.jpg <- anidb-18897-poster
+/media/Anime/Frieren - Beyond Journey's End/Sousou no Frieren/Season01.jpg <- tmdb209867-s1-poster
+/media/Anime/Frieren - Beyond Journey's End/Sousou no Frieren/[Group] Frieren - 01-thumb.jpg <- tmdb209867-still-275001
+/media/Anime/Frieren - Beyond Journey's End/Sousou no Frieren/[Group] Frieren - 01.jpg <- tmdb209867-still-275001 (link to /media/Anime/Frieren - Beyond Journey's End/Sousou no Frieren/[Group] Frieren - 01-thumb.jpg)
+/media/Anime/Frieren - Beyond Journey's End/Sousou no Frieren/banner.jpg <- tmdb209867-fanart-banner
+/media/Anime/Frieren - Beyond Journey's End/Sousou no Frieren/clearlogo.png <- tmdb209867-logo-en
+/media/Anime/Frieren - Beyond Journey's End/Sousou no Frieren/fanart.jpg <- tmdb209867-backdrop-textless
+/media/Anime/Frieren - Beyond Journey's End/Sousou no Frieren/poster.jpg <- anidb-17617-poster
+/media/Anime/Frieren - Beyond Journey's End/Sousou no Frieren/season01-poster.jpg <- anidb-17617-poster
+- anidb:17617 show / ShowPoster: Chosen anidb-17617-poster | Shoko's default (AniDB)
+- anidb:17617 show / ShowBackdrop: Chosen tmdb209867-backdrop-textless | ranked (TMDB)
+- anidb:17617 show / ShowLogo: Chosen tmdb209867-logo-en | ranked (TMDB)
+- anidb:17617 show / ShowBanner: Chosen tmdb209867-fanart-banner | ranked (fanart.tv)
+- anidb:17617 season 1 / SeasonPoster: Chosen anidb-17617-poster | Shoko's default (AniDB)
+- /media/Anime/Frieren - Beyond Journey's End/Sousou no Frieren/[Group] Frieren - 01.mkv / EpisodeThumb: Chosen tmdb209867-still-275001 | ranked (TMDB)
+- anidb:18897 show / ShowPoster: Chosen anidb-18897-poster | Shoko's default (AniDB)
+- anidb:18897 show / ShowBackdrop: Chosen tmdb209867-backdrop-textless | ranked (TMDB)
+- anidb:18897 show / ShowLogo: Chosen tmdb209867-logo-en | ranked (TMDB)
+- anidb:18897 show / ShowBanner: Chosen tmdb209867-fanart-banner | ranked (fanart.tv)
+- anidb:18897 season 1 / SeasonPoster: Chosen anidb-18897-poster | Shoko's default (AniDB)
+- /media/Anime/Frieren - Beyond Journey's End/Sousou no Frieren (2026)/[Group] Frieren S2 - 01.mkv / EpisodeThumb: Chosen tmdb209867-still-310001 | ranked (TMDB)
+- /media/Anime/Frieren - Beyond Journey's End/Sousou no Frieren (2026)/[Group] Frieren S2 - 02.mkv / EpisodeThumb: Chosen tmdb209867-still-310002 | ranked (TMDB)
+- season 1 (Plex) / SeasonPoster: Chosen tmdb209867-s1-poster | ranked (TMDB)
+- season 2 (Plex) / SeasonPoster: Chosen tmdb209867-s2-poster | ranked (TMDB)

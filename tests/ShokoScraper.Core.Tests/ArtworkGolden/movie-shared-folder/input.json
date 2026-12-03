@@ -76,7 +76,21 @@
       },
       "seasonPosters": {},
       "episodeThumbs": {},
-      "originalLanguage": "ja"
+      "originalLanguage": "ja",
+      "entryPosters": {
+        "11829": [
+          {
+            "imageId": "anidb-11829-poster",
+            "kind": "Poster",
+            "source": "Anidb",
+            "format": "Jpeg",
+            "size": 100000,
+            "width": 600,
+            "height": 850,
+            "isDefault": true
+          }
+        ]
+      }
     },
     "tmdb-movie:916224": {
       "slots": {
@@ -119,7 +133,21 @@
       },
       "seasonPosters": {},
       "episodeThumbs": {},
-      "originalLanguage": "ja"
+      "originalLanguage": "ja",
+      "entryPosters": {
+        "16780": [
+          {
+            "imageId": "anidb-16780-poster",
+            "kind": "Poster",
+            "source": "Anidb",
+            "format": "Jpeg",
+            "size": 100000,
+            "width": 600,
+            "height": 850,
+            "isDefault": true
+          }
+        ]
+      }
     }
   },
   "options": {}

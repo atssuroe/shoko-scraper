@@ -13,8 +13,6 @@ inside the media server.
   overwrites or deletes files it wrote itself (they carry a `managed-by: shoko-scraper` marker and are recorded in a
   ledger). Anything else is left alone and reported.
 
-Planned: a choice of TMDB, absolute or AniDB episode numbering ([docs/numbering-modes-design.md](docs/numbering-modes-design.md)).
-
 The full design is in [docs/design-bible.md](docs/design-bible.md) (written under the working name
 *Shoko Sidecar Writer*), and what was learned about Shoko 6.0's plugin API is in
 [docs/shoko-api-notes.md](docs/shoko-api-notes.md).
@@ -66,6 +64,27 @@ The plugin has its own page: *Settings → Plugins → Shoko Scraper* in the Web
 To check a single series, use **Dry-run audit** on the same page: it shows every file it would write, with the
 exact content, for that series and every AniDB entry on the same TMDB show. Its *Artwork* section previews the images v2 will
 copy, following the *Artwork (preview)* settings; no image is written yet.
+
+## Episode numbering
+
+*Settings → Output → Episode numbering* picks how episodes are numbered in the files the plugin writes
+([design](docs/numbering-modes-design.md)). The IDs written are the same in every mode; the numbers change.
+
+| Mode | One Piece ep. 1000 | Frieren's 2nd cour, ep. 1 | Show in the media server | What the servers need |
+|---|---|---|---|---|
+| **TMDB seasons** (default) | `S21E892` | `S02E01` | one show, TMDB's seasons | nothing extra |
+| **Absolute** | `S01E1000` | `S01E29` | one show, one season | Jellyfin: *Display order: Absolute* on the show (or NFO content *Full*); Plex: episode ordering *TheTVDB (Absolute)*, or turn off *Absolute numbering in .plexmatch too* to keep Plex on TMDB seasons |
+| **AniDB** | `S01E1000` | `S01E01` of its own show | each AniDB entry its own show | NFO files only: Plex keeps TMDB seasons through `.plexmatch`. Jellyfin: its AniDB plugin, or NFO content *Full* (the NFO files carry only AniDB IDs). Each entry's folder directly in the library folder |
+
+- In **AniDB** mode, keep each AniDB entry's folder directly in the library (`Anime/Sousou no Frieren/`,
+  `Anime/Sousou no Frieren (2026)/`): Jellyfin takes the folder under the library for the series, and Plex still
+  merges the folders into one TMDB show by ID. Entries nested in a show folder get a warning.
+- Specials keep TMDB's season 0 in absolute mode; in AniDB mode they are AniDB's specials (`S1` is `S00E01`), with
+  credits and trailers after them when *Credits, trailers and other extras* is *As specials*.
+- After switching, refresh the library in Jellyfin and Kodi with *Replace all metadata*: episodes they already placed
+  keep their old numbers otherwise. The plugin rewrites every NFO on its next pass and moves `tvshow.nfo` where needed.
+- The plugin page lists what the chosen mode needs under *Status*, and the dry-run audit shows every file's number in
+  all three modes.
 
 ## fanart.tv banners (optional)
 
@@ -150,6 +169,7 @@ On the plugin page. The ones worth knowing:
 |---|---|---|
 | Dry run | off | Logs and reports every change, writes nothing |
 | Write .plexmatch / Write NFO | on / on | Turn either output off; files already written are removed |
+| Episode numbering | TMDB seasons | TMDB seasons, absolute, or AniDB (see above) |
 | NFO content | Identity only | *Full* adds plots, air dates and special placement |
 | Fall back to AniDB numbering | on | For series with no TMDB link at all |
 | Wait for TMDB links | 10 min | How long a newly matched file waits for Shoko to link it to TMDB |
@@ -235,3 +255,4 @@ UPDATE_GOLDEN=1 dotnet test tests/ShokoScraper.Core.Tests
 | v2 A3 — Shoko images and the audit's artwork preview | **built**; dry runs of 5 real series to check |
 | Numbering modes N1 — core (TMDB, absolute, AniDB) | **done**: 16 golden cases, mode-switch test; not selectable yet (N3) |
 | Numbering modes N2 — resolver (absolute and AniDB numbers) | **built**: shown in the dry-run audit; check on real series |
+| Numbering modes N3 — setting, page, artwork | **built**; server checks N-T0 and acceptance N-T1/N-T2 to go |

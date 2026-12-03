@@ -1,0 +1,27 @@
+## tmdb:209867
+/media/Anime/Sousou no Frieren (2026)/[Group] Frieren S2 - 01-thumb.jpg <- tmdb209867-still-310001
+/media/Anime/Sousou no Frieren (2026)/[Group] Frieren S2 - 01.jpg <- tmdb209867-still-310001 (link to /media/Anime/Sousou no Frieren (2026)/[Group] Frieren S2 - 01-thumb.jpg)
+/media/Anime/Sousou no Frieren (2026)/banner.jpg <- tmdb209867-fanart-banner
+/media/Anime/Sousou no Frieren (2026)/clearlogo.png <- tmdb209867-logo-en
+/media/Anime/Sousou no Frieren (2026)/fanart.jpg <- tmdb209867-backdrop-textless
+/media/Anime/Sousou no Frieren (2026)/poster.jpg <- anidb-18897-poster
+/media/Anime/Sousou no Frieren (2026)/season01-poster.jpg <- anidb-18897-poster
+/media/Anime/Sousou no Frieren/[Group] Frieren - 01-thumb.jpg <- tmdb209867-still-275001
+/media/Anime/Sousou no Frieren/[Group] Frieren - 01.jpg <- tmdb209867-still-275001 (link to /media/Anime/Sousou no Frieren/[Group] Frieren - 01-thumb.jpg)
+/media/Anime/Sousou no Frieren/banner.jpg <- tmdb209867-fanart-banner
+/media/Anime/Sousou no Frieren/clearlogo.png <- tmdb209867-logo-en
+/media/Anime/Sousou no Frieren/fanart.jpg <- tmdb209867-backdrop-textless
+/media/Anime/Sousou no Frieren/poster.jpg <- anidb-17617-poster
+/media/Anime/Sousou no Frieren/season01-poster.jpg <- anidb-17617-poster
+- anidb:17617 show / ShowPoster: Chosen anidb-17617-poster | Shoko's default (AniDB)
+- anidb:17617 show / ShowBackdrop: Chosen tmdb209867-backdrop-textless | ranked (TMDB)
+- anidb:17617 show / ShowLogo: Chosen tmdb209867-logo-en | ranked (TMDB)
+- anidb:17617 show / ShowBanner: Chosen tmdb209867-fanart-banner | ranked (fanart.tv)
+- anidb:17617 season 1 / SeasonPoster: Chosen anidb-17617-poster | Shoko's default (AniDB)
+- /media/Anime/Sousou no Frieren/[Group] Frieren - 01.mkv / EpisodeThumb: Chosen tmdb209867-still-275001 | ranked (TMDB)
+- anidb:18897 show / ShowPoster: Chosen anidb-18897-poster | Shoko's default (AniDB)
+- anidb:18897 show / ShowBackdrop: Chosen tmdb209867-backdrop-textless | ranked (TMDB)
+- anidb:18897 show / ShowLogo: Chosen tmdb209867-logo-en | ranked (TMDB)
+- anidb:18897 show / ShowBanner: Chosen tmdb209867-fanart-banner | ranked (fanart.tv)
+- anidb:18897 season 1 / SeasonPoster: Chosen anidb-18897-poster | Shoko's default (AniDB)
+- /media/Anime/Sousou no Frieren (2026)/[Group] Frieren S2 - 01.mkv / EpisodeThumb: Chosen tmdb209867-still-310001 | ranked (TMDB)

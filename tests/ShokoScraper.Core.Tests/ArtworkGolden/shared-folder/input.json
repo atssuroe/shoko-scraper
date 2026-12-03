@@ -165,7 +165,21 @@
           }
         ]
       },
-      "originalLanguage": "ja"
+      "originalLanguage": "ja",
+      "entryPosters": {
+        "16498": [
+          {
+            "imageId": "anidb-16498-poster",
+            "kind": "Poster",
+            "source": "Anidb",
+            "format": "Jpeg",
+            "size": 100000,
+            "width": 600,
+            "height": 850,
+            "isDefault": true
+          }
+        ]
+      }
     },
     "tmdb:209867": {
       "slots": {
@@ -282,7 +296,21 @@
           }
         ]
       },
-      "originalLanguage": "ja"
+      "originalLanguage": "ja",
+      "entryPosters": {
+        "17617": [
+          {
+            "imageId": "anidb-17617-poster",
+            "kind": "Poster",
+            "source": "Anidb",
+            "format": "Jpeg",
+            "size": 100000,
+            "width": 600,
+            "height": 850,
+            "isDefault": true
+          }
+        ]
+      }
     }
   },
   "options": {}

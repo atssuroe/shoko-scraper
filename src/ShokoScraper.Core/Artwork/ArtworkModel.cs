@@ -115,11 +115,16 @@ public enum ArtSlot
 /// <param name="SeasonPosters">Candidates per season number; 0 = specials.</param>
 /// <param name="EpisodeThumbs">Candidates per AniDB episode ID.</param>
 /// <param name="OriginalLanguage">The show's original language (ISO 639-1), for the <c>original</c> language token.</param>
+/// <param name="EntryPosters">
+///   Candidates per AniDB entry (anime ID) for the entry's own poster: in AniDB numbering each entry is a show, and
+///   this is its poster and its one season's poster (numbering-modes design, section 5).
+/// </param>
 public sealed record ShowArtwork(
     IReadOnlyDictionary<ArtSlot, IReadOnlyList<ImageInfo>> Slots,
     IReadOnlyDictionary<int, IReadOnlyList<ImageInfo>> SeasonPosters,
     IReadOnlyDictionary<int, IReadOnlyList<ImageInfo>> EpisodeThumbs,
-    string? OriginalLanguage = null)
+    string? OriginalLanguage = null,
+    IReadOnlyDictionary<int, IReadOnlyList<ImageInfo>>? EntryPosters = null)
 {
     /// <summary>No candidates at all.</summary>
     public static ShowArtwork Empty { get; } = new(new Dictionary<ArtSlot, IReadOnlyList<ImageInfo>>(), new Dictionary<int, IReadOnlyList<ImageInfo>>(), new Dictionary<int, IReadOnlyList<ImageInfo>>());

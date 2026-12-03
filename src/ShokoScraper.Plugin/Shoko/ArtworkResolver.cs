@@ -105,8 +105,14 @@ public sealed class ArtworkResolver(IMetadataService metadataService)
                 thumbs[episode.AnidbEpisodeId] = ForEpisode(episode, shokoMode);
         }
 
+        // In AniDB numbering each entry is a show: its poster is the entry's own picture, as Shoko shows the series.
+        var entryPosters = new Dictionary<int, IReadOnlyList<ImageInfo>>();
+        if (episodes.Count > 0 && (options.Slots.Contains(ArtSlot.ShowPoster) || options.Slots.Contains(ArtSlot.SeasonPoster)))
+            foreach (var entry in entries)
+                entryPosters[entry.Series.AnidbAnimeID] = ForSeriesSlot(entry.Series, null, ImageEntityType.Primary, shokoMode);
+
         var language = (IWithTitles?)tmdbShow ?? tmdbMovie;
-        return new ShowArtwork(slots, seasons, thumbs, language?.OriginalLanguageCode ?? representative.Series.AnidbAnime?.OriginalLanguageCode);
+        return new ShowArtwork(slots, seasons, thumbs, language?.OriginalLanguageCode ?? representative.Series.AnidbAnime?.OriginalLanguageCode, entryPosters);
     }
 
     private sealed record Entry(IShokoSeries Series, IReadOnlySet<int> Seasons);

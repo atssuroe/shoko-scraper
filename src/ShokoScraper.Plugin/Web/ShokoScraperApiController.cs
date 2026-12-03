@@ -172,6 +172,8 @@ public class ShokoScraperApiController(
             config.DryRun,
             OwnedFiles = ledgerStore.Ledger.Count,
             Fanart = new { config.FanartEnabled, KeySet = config.ToFanartKeys().HasAny },
+            config.Numbering,
+            NumberingAdvice = config.NumberingAdvice(),
             Queued = worker.QueueLength,
             BulkRunning = sync.IsBulkRunning,
             LastLibraryAudit = sync.LastLibraryAudit?.At,

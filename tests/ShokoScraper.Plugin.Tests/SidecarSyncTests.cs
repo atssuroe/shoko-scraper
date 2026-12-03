@@ -89,6 +89,24 @@ public class SidecarSyncTests
     }
 
     [Fact]
+    public async Task Anidb_numbering_rewrites_the_nfo_files_with_the_entry_as_the_show_and_keeps_plexmatch_on_tmdb()
+    {
+        await Sync();
+        var plexmatch = Text($"{SeasonFolder}/.plexmatch");
+        _settings.Current = new ShokoScraperConfig { Numbering = NumberingChoice.Anidb };
+
+        var outcome = await Sync();
+
+        var tvshow = Text($"{ShowFolder}/tvshow.nfo");
+        Assert.Contains("<title>Sousou no Frieren</title>", tvshow, StringComparison.Ordinal);
+        Assert.Contains("<uniqueid type=\"anidb\" default=\"true\">17617</uniqueid>", tvshow, StringComparison.Ordinal);
+        Assert.DoesNotContain("type=\"tmdb\"", tvshow, StringComparison.Ordinal);
+        Assert.StartsWith("<uniqueid type=\"anidb\" default=\"true\">275001</uniqueid>", Text($"{SeasonFolder}/01.nfo").Split('\n').Select(line => line.Trim()).First(line => line.StartsWith("<uniqueid", StringComparison.Ordinal)), StringComparison.Ordinal);
+        Assert.Equal(plexmatch, Text($"{SeasonFolder}/.plexmatch"));
+        Assert.Empty(Assert.Single(outcome.Shows).Conflicts);
+    }
+
+    [Fact]
     public async Task Second_pass_writes_nothing()
     {
         await Sync();

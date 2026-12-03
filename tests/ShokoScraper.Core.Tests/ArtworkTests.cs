@@ -159,10 +159,9 @@ public class ArtworkContractTests
     public void Artwork_never_collides_with_sidecars_or_lands_in_a_root_or_shared_folder(string caseName)
     {
         var input = JsonSerializer.Deserialize<GoldenTests.GoldenInput>(File.ReadAllBytes(Path.Combine(V1Root(), caseName, "input.json")), ArtworkGoldenTests.Json)!;
-        // Artwork does not depend on which text files are on, so compare with both of v1's outputs on. The artwork
-        // planner follows TMDB numbering's layout until milestone N3 makes it follow AniDB numbering's entry folders
-        // (numbering-modes design, section 5); N3 removes the Numbering pin here.
-        var (text, _) = GoldenTests.RenderAll(input with { Options = input.Options with { WriteNfo = true, WritePlexmatch = true, Numbering = NumberingMode.Tmdb } });
+        // Artwork does not depend on which text files are on, so compare with both of v1's outputs on, in the case's
+        // own numbering: art must follow the NFO layout of every mode (numbering-modes design, milestone N3).
+        var (text, _) = GoldenTests.RenderAll(input with { Options = input.Options with { WriteNfo = true, WritePlexmatch = true } });
         var claimed = input.Files.Where(file => file.Kind is MediaKind.Episode or MediaKind.Movie).ToList();
         var managedRoots = input.Files.Select(file => PathRules.Normalize(file.ManagedFolderRoot)).ToHashSet(StringComparer.Ordinal);
 
@@ -170,7 +169,7 @@ public class ArtworkContractTests
         {
             var files = input.Files.Where(file => file.ShowKey == showKey).ToList();
             var foreign = claimed.Where(file => file.ShowKey != showKey).Select(file => file.VideoPath).Concat(input.OtherVideos).ToList();
-            var result = ArtworkPlanner.Plan(showKey, files, foreign, Everything(files), new ArtworkOptions(), PathRules.Ordinal);
+            var result = ArtworkPlanner.Plan(showKey, files, foreign, Everything(files), new ArtworkOptions(), PathRules.Ordinal, input.Options.Numbering, input.Options.PlexmatchFollowsAbsolute);
 
             foreach (var image in result.Images)
             {
@@ -199,7 +198,8 @@ public class ArtworkContractTests
         return new ShowArtwork(
             slots,
             episodes.Select(episode => episode.Season).Distinct().ToDictionary(season => season, season => (IReadOnlyList<ImageInfo>)[Image("s" + season, ImageKind.Poster)]),
-            episodes.Select(episode => episode.AnidbEpisodeId).Distinct().ToDictionary(id => id, id => (IReadOnlyList<ImageInfo>)[Image("e" + id, ImageKind.Backdrop)]));
+            episodes.Select(episode => episode.AnidbEpisodeId).Distinct().ToDictionary(id => id, id => (IReadOnlyList<ImageInfo>)[Image("e" + id, ImageKind.Backdrop)]),
+            EntryPosters: files.Select(file => file.AnidbEntry.AnimeId).Distinct().ToDictionary(id => id, id => (IReadOnlyList<ImageInfo>)[Image("anidb" + id, ImageKind.Poster)]));
     }
 
     private static string V1Root([CallerFilePath] string thisFile = "")

@@ -186,6 +186,13 @@ files must stay byte-identical.
 4. **N3 — Settings, page, dashboard, artwork, README.** *Exit:* N-T1 and N-T2 pass, and the artwork contract test
    (`ArtworkContractTests`) runs in every numbering mode: it is pinned to TMDB numbering until the artwork planner
    follows AniDB numbering's entry folders.
+   **Built 2026-12-03** (N-T1, N-T2 on the live servers to go): the *Episode numbering* setting (Output) and
+   *Absolute numbering in .plexmatch too* (advanced); advice per mode under *Status* and in the audit header; artwork
+   follows each mode (absolute: season 1's poster is the show's; AniDB: each entry folder gets its picture as `poster`
+   and `season01-poster` plus the TMDB show's backdrop, logo and banner, while Plex's `SeasonNN` names follow the TMDB
+   layout Plex sees); `ShowArtwork.EntryPosters` from the resolver; the artwork contract test now runs in every
+   numbering mode; three artwork golden cases (`numbering-*`); README section. Server checks N-T0a to N-T0d may still
+   change the absolute `.plexmatch` default and the nested-entry rule.
 
 ## 10. Owner decisions (2026-12-03)
 

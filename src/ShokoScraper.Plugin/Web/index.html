@@ -55,6 +55,8 @@
   .folders label { justify-content: flex-start; border: 0; padding: 3px 0; }
   .actions { display: flex; gap: 8px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
   #auth { display: none; }
+  ul.advice { margin: 8px 0 4px; padding-left: 18px; color: var(--muted); font-size: 13px; }
+  ul.advice li { margin: 2px 0; }
   .stats { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-bottom: 4px; }
   .stats div { display: flex; flex-direction: column; }
   .stats b { font-size: 20px; }
@@ -102,6 +104,7 @@
   <section>
     <h2>Status</h2>
     <div class="stats" id="stats"></div>
+    <ul class="advice" id="advice" hidden></ul>
     <div class="actions">
       <button id="run-rebuild">Rebuild all</button>
       <button id="run-audit">Audit library</button>
@@ -420,6 +423,8 @@ const SETTINGS = [
   { group: "Output", key: "nfoMode", type: "enum", label: "NFO content", options: [["Identity", "Identity only"], ["Full", "Full (plots, air dates)"]] },
   { group: "Output", key: "lockData", type: "bool", label: "Lock metadata in Jellyfin", hint: "Stops edits in the media server's UI." },
   { group: "Output", key: "seasonNamesFromAnidb", type: "bool", label: "Name seasons after AniDB entries", hint: "Only when one AniDB entry is exactly one TMDB season." },
+  { group: "Output", key: "numbering", type: "enum", label: "Episode numbering", hint: "TMDB seasons (S21E892); absolute, one running number (S01E1000); or AniDB, each AniDB entry its own show (NFO files only, Plex keeps TMDB). See the notes under Status after saving.", options: [["Tmdb", "TMDB seasons"], ["Absolute", "Absolute"], ["Anidb", "AniDB"]] },
+  { group: "Output", key: "plexmatchFollowsAbsolute", type: "bool", label: "Absolute numbering in .plexmatch too", hint: "Needs the show's episode ordering set to TheTVDB (Absolute) in Plex; off keeps Plex on TMDB seasons." },
   { group: "Output", key: "preferredTitleLanguage", type: "enum", label: "Title language", options: [["Shoko", "Shoko's preferred title"], ["Romaji", "Romaji"], ["English", "English"], ["Japanese", "Japanese"]] },
   { group: "Matching", key: "anidbFallback", type: "bool", label: "Fall back to AniDB numbering", hint: "For series with no TMDB link at all. TMDB IDs are never guessed." },
   { group: "Matching", key: "linkGraceMinutes", type: "int", min: 0, max: 1440, label: "Wait for TMDB links (minutes)", hint: "A new file waits this long for Shoko to link it to TMDB before anything is written." },
@@ -627,6 +632,9 @@ async function loadStatus() {
       stat(status.queued, "Shows waiting"),
       stat(status.bulkRunning ? "Running" : "Idle", "Rebuild / audit / purge"));
     $("view-audit").hidden = !status.lastLibraryAudit;
+    const advice = $("advice");
+    advice.replaceChildren(...(status.numberingAdvice || []).map(text => { const item = document.createElement("li"); item.textContent = text; return item; }));
+    advice.hidden = advice.children.length === 0;
     $("run-fanart").hidden = !(status.fanart && status.fanart.fanartEnabled && status.fanart.keySet);
     const library = status.library;
     $("library").hidden = !library;

@@ -55,6 +55,9 @@ public sealed class AuditService(
         var title = IdentityResolver.ChooseTitle(series, config.PreferredTitleLanguage);
         report.Append(CultureInfo.InvariantCulture, $"Shoko Scraper dry-run audit: {title} (AniDB {series.AnidbAnimeID})\n");
         report.Append(CultureInfo.InvariantCulture, $"Generated {clock.GetLocalNow():yyyy-MM-dd HH:mm:ss}. Nothing was written.\n");
+        report.Append(CultureInfo.InvariantCulture, $"Episode numbering: {config.Numbering}{(config.Numbering == NumberingChoice.Absolute && !config.PlexmatchFollowsAbsolute ? " (.plexmatch keeps TMDB seasons)" : config.Numbering == NumberingChoice.Anidb ? " (NFO files; .plexmatch keeps TMDB seasons)" : "")}.\n");
+        foreach (var advice in config.NumberingAdvice())
+            report.Append(CultureInfo.InvariantCulture, $"  {advice}\n");
         if (sets.Count == 0)
             report.Append("\nNo file of this series resolves to anything that would be written.\n");
         if (collection.Skipped.Count > 0)
@@ -121,7 +124,7 @@ public sealed class AuditService(
             report.Append("Artwork is off in the settings: this is what turning it on would do.\n");
 
         var artwork = artworkResolver.Resolve(set.Files, options, config.RespectPreferredOrdering);
-        var result = ArtworkPlanner.Plan(set.ShowKey, set.Files, set.ForeignVideoPaths, artwork, options, LibraryPaths.Rules);
+        var result = ArtworkPlanner.Plan(set.ShowKey, set.Files, set.ForeignVideoPaths, artwork, options, LibraryPaths.Rules, config.NumberingMode, config.PlexmatchFollowsAbsolute);
         if (result.IsDeferred)
         {
             report.Append("Deferred, as above.\n");

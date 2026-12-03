@@ -60,7 +60,21 @@
       },
       "seasonPosters": {},
       "episodeThumbs": {},
-      "originalLanguage": "ja"
+      "originalLanguage": "ja",
+      "entryPosters": {
+        "16780": [
+          {
+            "imageId": "anidb-16780-poster",
+            "kind": "Poster",
+            "source": "Anidb",
+            "format": "Jpeg",
+            "size": 100000,
+            "width": 600,
+            "height": 850,
+            "isDefault": true
+          }
+        ]
+      }
     }
   },
   "options": {}

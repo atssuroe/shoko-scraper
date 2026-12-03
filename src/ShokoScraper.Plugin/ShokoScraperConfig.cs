@@ -7,6 +7,7 @@ using Shoko.Abstractions.UI.Attributes;
 using Shoko.Abstractions.UI.Components;
 using Shoko.Abstractions.Video.Services;
 using ShokoScraper.Core.Render;
+using NumberingMode = ShokoScraper.Core.Render.NumberingMode;
 
 namespace ShokoScraper.Plugin;
 
@@ -52,6 +53,22 @@ public enum TitlePreference
     /// <summary>Japanese.</summary>
     [Display(Name = "Japanese")]
     Japanese,
+}
+
+/// <summary>How episodes are numbered in the files written (numbering-modes design).</summary>
+public enum NumberingChoice
+{
+    /// <summary>One TMDB show, TMDB's seasons: S21E892.</summary>
+    [Display(Name = "TMDB seasons")]
+    Tmdb,
+
+    /// <summary>One TMDB show, one running number: S01E1000.</summary>
+    [Display(Name = "Absolute")]
+    Absolute,
+
+    /// <summary>Each AniDB entry its own show (NFO files only; Plex keeps TMDB).</summary>
+    [Display(Name = "AniDB")]
+    Anidb,
 }
 
 /// <summary>Where artwork comes from (artwork bible section 4).</summary>
@@ -131,6 +148,19 @@ public class ShokoScraperConfig : IPluginConfiguration
     [Display(Name = "Name seasons after AniDB entries", Description = "Only when one AniDB entry is exactly one TMDB season.")]
     [DefaultValue(true)]
     public bool SeasonNamesFromAnidb { get; set; } = true;
+
+    /// <summary>How episodes are numbered.</summary>
+    [SectionName("Output")]
+    [Display(Name = "Episode numbering", Description = "TMDB seasons (S21E892), absolute (S01E1000), or AniDB (each AniDB entry its own show, in NFO files; Plex keeps TMDB).")]
+    [DefaultValue(NumberingChoice.Tmdb)]
+    public NumberingChoice Numbering { get; set; } = NumberingChoice.Tmdb;
+
+    /// <summary>In absolute numbering, whether .plexmatch follows it.</summary>
+    [SectionName("Output")]
+    [Display(Name = "Absolute numbering in .plexmatch too", Description = "Needs the show's episode ordering set to TheTVDB (Absolute) in Plex. Off keeps Plex on TMDB seasons.")]
+    [DefaultValue(true)]
+    [Visibility(Advanced = true)]
+    public bool PlexmatchFollowsAbsolute { get; set; } = true;
 
     /// <summary>Which title to write.</summary>
     [SectionName("Output")]
@@ -376,7 +406,42 @@ public class ShokoScraperConfig : IPluginConfiguration
         NfoMode = NfoMode == NfoContentMode.Full ? Core.Render.NfoMode.Full : Core.Render.NfoMode.Identity,
         LockData = LockData,
         SeasonNamesFromAnidb = SeasonNamesFromAnidb,
+        Numbering = NumberingMode,
+        PlexmatchFollowsAbsolute = PlexmatchFollowsAbsolute,
     };
+
+    /// <summary>The numbering mode the core library takes.</summary>
+    public NumberingMode NumberingMode => Numbering switch
+    {
+        NumberingChoice.Absolute => Core.Render.NumberingMode.Absolute,
+        NumberingChoice.Anidb => Core.Render.NumberingMode.Anidb,
+        _ => Core.Render.NumberingMode.Tmdb,
+    };
+
+    /// <summary>What the media servers need for the chosen numbering, for the plugin page (numbering-modes design, section 6).</summary>
+    public IReadOnlyList<string> NumberingAdvice()
+    {
+        var advice = new List<string>();
+        switch (Numbering)
+        {
+            case NumberingChoice.Absolute:
+                advice.Add("Absolute numbering: set each show's Display order to Absolute in Jellyfin" + (NfoMode == NfoContentMode.Identity ? ", or set NFO content to Full so titles come from Shoko" : "") + ".");
+                advice.Add(WritePlexmatch && PlexmatchFollowsAbsolute
+                    ? "Absolute numbering: set each show's episode ordering to TheTVDB (Absolute) in Plex."
+                    : "Absolute numbering: Plex keeps TMDB seasons.");
+                break;
+            case NumberingChoice.Anidb:
+                if (NfoMode == NfoContentMode.Identity)
+                    advice.Add("AniDB numbering: install Jellyfin's AniDB plugin, or set NFO content to Full, or Jellyfin shows no episode titles (the NFO files carry only AniDB IDs).");
+                advice.Add("AniDB numbering: keep each AniDB entry's folder directly in the library folder; Jellyfin takes the folder under the library for the series.");
+                advice.Add("AniDB numbering: Plex keeps TMDB seasons through .plexmatch and merges the entry folders into one show.");
+                break;
+        }
+
+        if (Numbering != NumberingChoice.Tmdb)
+            advice.Add("After changing the numbering, refresh the library in Jellyfin and Kodi with Replace all metadata.");
+        return advice;
+    }
 
     /// <summary>The artwork settings the core library takes.</summary>
     public Core.Artwork.ArtworkOptions ToArtworkOptions()

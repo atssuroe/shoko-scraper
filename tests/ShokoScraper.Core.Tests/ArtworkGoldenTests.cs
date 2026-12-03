@@ -66,7 +66,7 @@ public class ArtworkGoldenTests
         {
             var foreign = claimed.Where(file => file.ShowKey != showKey).Select(file => file.VideoPath).Concat(input.OtherVideos).ToList();
             var artwork = input.Artwork.TryGetValue(showKey, out var found) ? found : ShowArtwork.Empty;
-            var result = ArtworkPlanner.Plan(showKey, [.. input.Files.Where(file => file.ShowKey == showKey)], foreign, artwork, input.Options.ToOptions(), PathRules.Ordinal);
+            var result = ArtworkPlanner.Plan(showKey, [.. input.Files.Where(file => file.ShowKey == showKey)], foreign, artwork, input.Options.ToOptions(), PathRules.Ordinal, input.Numbering, input.PlexmatchFollowsAbsolute);
 
             text.Append("## ").Append(showKey).Append(result.IsDeferred ? " (deferred)" : "").Append('\n');
             foreach (var image in result.Images)
@@ -107,6 +107,10 @@ public class ArtworkGoldenTests
         public ArtOptionsInput Options { get; init; } = new();
 
         public Dictionary<string, ShowArtwork> Artwork { get; init; } = [];
+
+        public ShokoScraper.Core.Render.NumberingMode Numbering { get; init; }
+
+        public bool PlexmatchFollowsAbsolute { get; init; } = true;
     }
 
     /// <summary>The options as JSON: anything left out keeps its default.</summary>

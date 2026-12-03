@@ -251,7 +251,21 @@
           }
         ]
       },
-      "originalLanguage": "ja"
+      "originalLanguage": "ja",
+      "entryPosters": {
+        "69": [
+          {
+            "imageId": "anidb-69-poster",
+            "kind": "Poster",
+            "source": "Anidb",
+            "format": "Jpeg",
+            "size": 100000,
+            "width": 600,
+            "height": 850,
+            "isDefault": true
+          }
+        ]
+      }
     }
   },
   "options": {}

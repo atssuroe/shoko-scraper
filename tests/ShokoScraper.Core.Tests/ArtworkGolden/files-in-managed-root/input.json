@@ -140,7 +140,21 @@
           }
         ]
       },
-      "originalLanguage": "ja"
+      "originalLanguage": "ja",
+      "entryPosters": {
+        "5000": [
+          {
+            "imageId": "anidb-5000-poster",
+            "kind": "Poster",
+            "source": "Anidb",
+            "format": "Jpeg",
+            "size": 100000,
+            "width": 600,
+            "height": 850,
+            "isDefault": true
+          }
+        ]
+      }
     }
   },
   "options": {}
