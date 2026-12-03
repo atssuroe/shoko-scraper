@@ -13,9 +13,9 @@
     <!-- Never change PluginID: Shoko keys the plugin's settings, data folder and enabled state on it. -->
     <PluginID>6c617342-b380-453e-8d78-192777c55a74</PluginID>
     <PluginName>Shoko Scraper</PluginName>
-    <PluginOverview>Writes .plexmatch and NFO sidecar files next to your anime, so Plex and Jellyfin match every file by TMDB ID without a virtual file system.</PluginOverview>
+    <PluginOverview>Makes Plex, Jellyfin and Kodi show your anime the way Shoko knows it: writes .plexmatch and NFO files with every file's IDs and episode numbers (TMDB seasons, absolute or AniDB), copies Shoko's posters, backdrops, logos, banners and episode stills next to the media, and adds fanart.tv banners. No virtual file system.</PluginOverview>
     <PluginNamespace>shoko-scraper</PluginNamespace>
-    <PluginTags>plex,jellyfin,nfo,plexmatch,tmdb,hosted-service,filesystem</PluginTags>
+    <PluginTags>plex,jellyfin,kodi,nfo,plexmatch,artwork,tmdb,anidb,fanart,hosted-service,filesystem</PluginTags>
     <PluginGenerateClass>true</PluginGenerateClass>
     <PluginClassName>ShokoScraperPlugin</PluginClassName>
   </PropertyGroup>
