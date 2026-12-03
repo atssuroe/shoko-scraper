@@ -79,16 +79,16 @@ collide; this is how Shokofin presents a library, without its virtual file syste
 | Credits, trailer, parody, other | per `extrasMode`: skipped, or season 0 after the specials (as today) |
 
 **IDs and the default.** `tvshow.nfo` and every episode NFO carry `anidb` as the default `uniqueid`. Recommended:
-**leave the TMDB and TVDB show IDs out** of an AniDB-mode `tvshow.nfo`. With a TMDB series ID present, Jellyfin's
+the TMDB and TVDB show IDs are **left out** of an AniDB-mode `tvshow.nfo`. With a TMDB series ID present, Jellyfin's
 TMDB provider would look up "S01E01" of the second cour on TMDB, which is TMDB's first season, and show the wrong
 titles. Episode NFOs keep their TMDB episode ID as a second `uniqueid` (harmless: Jellyfin looks episodes up through
 the series). Metadata then comes from Jellyfin's AniDB plugin, or from NFO content *Full*; the setting page says so,
-and the dashboard warns when AniDB mode is on with *Identity* content. *(Owner question 1.)*
+and the dashboard warns when AniDB mode is on with *Identity* content. *(Decided: left out.)*
 
 **Plex keeps TMDB.** Plex has no AniDB agent: a `.plexmatch` can name a TMDB or TVDB ID, never an AniDB one, and
 Plex matching an AniDB entry by title would land on the whole TVDB or TMDB show. So in AniDB mode `.plexmatch` stays
 exactly as in TMDB mode, and Plex keeps one show with TMDB seasons while Jellyfin shows one series per entry. This
-is the one place the servers differ, and it works because they read different files. *(Owner question 2.)*
+is the one place the servers differ, and it works because they read different files. *(Decided.)*
 
 **Folders.** Both servers treat the folder directly under the library as the series:
 
@@ -123,7 +123,7 @@ The change stays at the edges; layout, diff, ledger and the worker keep their sh
   for the TMDB show as today. Both results go into one desired-file set, so the diff and ledger are unchanged.
 - **Artwork** (v2) follows the NFO layout: in AniDB mode the entry is the show, so its `poster` is the AniDB
   entry's picture and `season01-poster` the same; backdrop, logo and banner come from the TMDB show (fallback).
-  With Plex also a target, Plex would see one `poster.jpg` per entry folder of a merged show. *(Owner question 3.)*
+  With Plex also a target, Plex would see one `poster.jpg` per entry folder of a merged show. *(Decided: written anyway.)*
 
 ## 6. Settings and page
 
@@ -173,10 +173,10 @@ files must stay byte-identical.
    *Exit:* the dry-run audit shows all three numberings for the owner's test series.
 4. **N3 — Settings, page, dashboard, artwork, README.** *Exit:* N-T1 and N-T2 pass.
 
-## 10. Open questions for the owner
+## 10. Owner decisions (2026-12-03)
 
-1. AniDB mode: leave the TMDB and TVDB show IDs out of `tvshow.nfo` (recommended, section 4), or keep them as
-   non-default IDs and accept that Jellyfin's TMDB provider may then fill in wrong episode details?
-2. AniDB mode: Plex keeps TMDB numbering through `.plexmatch` (recommended; Plex cannot use AniDB). Agreed?
-3. AniDB mode with Plex as an artwork target: write the per-entry show art anyway (Jellyfin and Kodi need it; Plex
-   may pick any entry's poster for the merged show), or leave show art to Jellyfin and Kodi only?
+1. AniDB mode: the TMDB and TVDB show IDs are **left out** of `tvshow.nfo`; the AniDB ID is the default, and titles
+   come from Jellyfin's AniDB plugin or NFO content *Full*.
+2. AniDB mode: **Plex keeps TMDB numbering** through `.plexmatch`, unchanged from TMDB mode.
+3. AniDB mode with Plex as an artwork target: **per-entry show art is written anyway**; Plex's merged show may show
+   any one entry's poster, which the README notes.
