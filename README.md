@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/logo.svg" width="160" alt="Shoko Scraper logo"></p>
+
 # Shoko Scraper
 
 A Shoko Server 6 plugin that makes Plex, Jellyfin and Kodi show your anime library the way Shoko knows it: every
