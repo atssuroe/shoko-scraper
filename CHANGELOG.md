@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.1 (2026-12-03)
+
+- The plugin has a logo: Shoko shows its icon and thumbnail in the plugin list and the plugin browser.
+
 ## 2.0.0 (2026-12-03)
 
 Shoko Scraper 2.0 copies the artwork Shoko has downloaded next to the media, and can number episodes three ways.
