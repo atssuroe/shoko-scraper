@@ -26,6 +26,25 @@
   "is_meta": false,
   "releases": [
     {
+      "version": "2.0.2",
+      "tag": "v2.0.2",
+      "released_at": "2026-12-04T07:10:44.9247985Z",
+      "channel": "Stable",
+      "release_notes": "Shoko Scraper 2.0.2\r\n\r\n- Fixed: on a new install, the first start wrote the whole library before Dry run could be turned on.\r\n- Fixed: Rebuild all and the library audit reached most shows twice (wrong counts; an audit could count images against the copy budget twice).\r\n- Fixed: a show synced during a rebuild or audit used up the bulk run\u0027s copy budget.\r\n- Fixed: one file that could not be read stopped a whole batch, rebuild or purge; it is now left as is and retried next time.\r\n- Fixed: a pass that failed partway could leave written files out of the ledger.\r\n- Images on the plugin page are served only as raster types, with nosniff.",
+      "is_meta": false,
+      "dependencies": [],
+      "archives": [
+        {
+          "runtime": "any",
+          "abstraction": "6.0.0",
+          "url": "https://github.com/atssuroe/shoko-scraper/releases/download/v2.0.2/ShokoScraper-v2.0.2-any.zip",
+          "checksum": "sha256:368e22f0151c729446d85a546b7a0a99d2179ba66ef3c4d007b5a2d2a690cc7d",
+          "packed_size": 324025,
+          "unpacked_size": 862624
+        }
+      ]
+    },
+    {
       "version": "2.0.1",
       "tag": "v2.0.1",
       "released_at": "2026-12-03T02:26:16.462844Z",
