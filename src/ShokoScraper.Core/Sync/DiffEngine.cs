@@ -97,7 +97,17 @@ public static class DiffEngine
                 continue;
             }
 
-            var existing = fileSystem.ReadAllBytes(path);
+            byte[] existing;
+            try
+            {
+                existing = fileSystem.ReadAllBytes(path);
+            }
+            catch (Exception exception) when (IsReadError(exception))
+            {
+                actions.Add(Unreadable(path, exception));
+                continue;
+            }
+
             if (existing.AsSpan().SequenceEqual(content))
             {
                 var isRecorded = entry is not null && entry.ShowKey == showKey && entry.Hash == Ledger.HashOf(content)
@@ -134,10 +144,30 @@ public static class DiffEngine
     {
         if (!fileSystem.FileExists(path))
             return new(SyncActionKind.Forget, path);
-        return SidecarMarker.IsOwned(fileSystem.ReadAllBytes(path))
-            ? new(SyncActionKind.Delete, path)
-            : new(SyncActionKind.Conflict, path, Reason: "marker removed since it was written; not deleted", ReleaseOwnership: true);
+        try
+        {
+            return SidecarMarker.IsOwned(fileSystem.ReadAllBytes(path))
+                ? new(SyncActionKind.Delete, path)
+                : new(SyncActionKind.Conflict, path, Reason: "marker removed since it was written; not deleted", ReleaseOwnership: true);
+        }
+        catch (Exception exception) when (IsReadError(exception))
+        {
+            return Unreadable(path, exception);
+        }
     }
+
+    /// <summary>
+    ///   An error reading one file (locked by a media server, no permission, gone since it was checked), which must
+    ///   not stop the other files and shows of a pass.
+    /// </summary>
+    public static bool IsReadError(Exception exception) => exception is IOException or UnauthorizedAccessException;
+
+    /// <summary>The reason given for a file left alone because it could not be read; it is tried again next time.</summary>
+    public static string UnreadableReason(Exception exception) => $"could not be read ({exception.Message}); left as is, tried again next time";
+
+    // Kept in the ledger: the file is still ours, only unreadable right now.
+    private static SyncAction Unreadable(string path, Exception exception)
+        => new(SyncActionKind.Conflict, path, Reason: UnreadableReason(exception));
 
     private static string? RefusalFor(string path, SafetyRules safety)
     {

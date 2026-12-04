@@ -362,6 +362,34 @@ public class ImageSyncTests
         Assert.Equal(LedgerEntryKind.Link, _ledger.Get($"{Entry}/Ep 01.jpg")!.Kind);
         Assert.Equal(opens, _shoko.Opens);
     }
+
+    [Fact]
+    public void An_image_that_cannot_be_read_is_left_and_the_others_are_copied()
+    {
+        Sync(StandardShow());
+        _disk.Lock($"{Show}/poster.jpg");
+
+        var plan = Diff(Art(Want($"{Show}/poster.jpg", "poster-b"), Want($"{Show}/background.jpg", "poster-png", ArtSlot.ShowBackdrop)));
+
+        var conflict = Assert.Single(plan.Actions, action => action.Kind == ImageActionKind.Conflict);
+        Assert.Equal($"{Show}/poster.jpg", conflict.Path);
+        Assert.StartsWith("could not be read", conflict.Reason, StringComparison.Ordinal);
+        Assert.False(conflict.ReleaseOwnership);
+        Assert.Equal(1, plan.Count(ImageActionKind.Copy));
+    }
+
+    [Fact]
+    public void Purge_leaves_an_image_that_cannot_be_read()
+    {
+        Sync(StandardShow());
+        _disk.Lock($"{Show}/poster.jpg");
+
+        var summary = ImageSyncExecutor.Apply(ImageDiff.PlanPurge(_ledger, _disk), _disk, _ledger, _shoko, new ApplyOptions());
+
+        Assert.Equal(2, summary.Deleted);
+        Assert.True(_disk.FileExists($"{Show}/poster.jpg"));
+        Assert.NotNull(_ledger.Get($"{Show}/poster.jpg"));
+    }
 }
 
 public class LedgerMigrationTests

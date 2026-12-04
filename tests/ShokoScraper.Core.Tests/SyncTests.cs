@@ -291,6 +291,36 @@ public class SyncTests
         Assert.Equal(render.Files.Count, secondPass.Unchanged);
         Assert.Empty(_fs.Operations);
     }
+
+    [Fact]
+    public void A_file_that_cannot_be_read_is_left_and_the_others_are_written()
+    {
+        var desired = Desired(($"{Root}/Show/.plexmatch", "a"), ($"{Root}/Show/tvshow.nfo", "b"));
+        Sync(desired);
+        _fs.Lock($"{Root}/Show/.plexmatch");
+
+        var summary = Sync(Desired(($"{Root}/Show/.plexmatch", "a2"), ($"{Root}/Show/tvshow.nfo", "b2")));
+
+        Assert.Equal(1, summary.Written);
+        var conflict = Assert.Single(summary.Conflicts);
+        Assert.Equal($"{Root}/Show/.plexmatch", conflict.Path);
+        Assert.StartsWith("could not be read", conflict.Reason, StringComparison.Ordinal);
+        Assert.NotNull(_ledger.Get($"{Root}/Show/.plexmatch"));
+    }
+
+    [Fact]
+    public void Removal_and_purge_leave_a_file_that_cannot_be_read()
+    {
+        Sync(Desired(($"{Root}/Show/.plexmatch", "a"), ($"{Root}/Show/tvshow.nfo", "b")));
+        _fs.Lock($"{Root}/Show/.plexmatch");
+
+        var removal = Sync(new Dictionary<string, byte[]>());
+        var purge = SyncExecutor.Apply(DiffEngine.PlanPurge(_ledger, _fs), _fs, _ledger, new ApplyOptions());
+
+        Assert.Equal((1, 0), (removal.Deleted, purge.Deleted));
+        Assert.True(_fs.FileExists($"{Root}/Show/.plexmatch"));
+        Assert.NotNull(_ledger.Get($"{Root}/Show/.plexmatch"));
+    }
 }
 
 public class LedgerAnimeTests

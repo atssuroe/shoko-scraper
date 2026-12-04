@@ -123,6 +123,8 @@ public class ShokoScraperApiController(
         if (imageBrowser.Open(imageId) is not { } image)
             return JsonContent(new { Errors = new { Image = new[] { "Shoko has no local copy of this image." } } }, 404);
         Response.Headers.CacheControl = "private, max-age=3600";
+        // The browser must not guess a type from the bytes (an SVG sent as a download must stay a download).
+        Response.Headers.XContentTypeOptions = "nosniff";
         return File(image.Stream, image.ContentType);
     }
 

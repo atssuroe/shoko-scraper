@@ -234,9 +234,7 @@ public sealed class ShokoEventBridge(
         {
             logger.LogInformation("Shoko Scraper: settings saved ({Changed}).", string.Join(", ", e.ChangedPaths));
 
-            // A change to what is rendered, or where, re-renders everything; timing and fanart.tv changes need nothing.
-            var affectsOutput = e.ChangedPaths.Any(path => !ShokoScraperConfig.NoOutputEffect.Any(name => IsSetting(path, name)));
-            if (affectsOutput && e.Configuration.Enabled)
+            if (RerendersOnSave(e.ChangedPaths) && e.Configuration.Enabled)
             {
                 logger.LogInformation("Shoko Scraper: the change affects what is written; re-rendering every series.");
                 worker.EnqueueEverything();
@@ -244,6 +242,20 @@ public sealed class ShokoEventBridge(
 
             return DirtyKeys.None;
         }, log: false);
+
+    /// <summary>
+    ///   Whether a settings save re-renders every series: a change to what is rendered, or where, does; timing and
+    ///   fanart.tv changes do not. Nor does the plugin's own once-only save of the artwork default at first start
+    ///   (<see cref="ShokoScraperConfig.ArtworkDefaultApplied"/>): on a new install it turns artwork on, and
+    ///   re-rendering then would write the whole library before the user could turn on Dry run.
+    /// </summary>
+    internal static bool RerendersOnSave(IEnumerable<string> changedPaths)
+    {
+        var changed = changedPaths.ToList();
+        if (changed.Any(path => IsSetting(path, nameof(ShokoScraperConfig.ArtworkDefaultApplied))))
+            return false;
+        return changed.Any(path => !ShokoScraperConfig.NoOutputEffect.Any(name => IsSetting(path, name)));
+    }
 
     // A changed path names the setting, or an item or member of it: "ImageLanguages", "ImageLanguages[0]".
     internal static bool IsSetting(string path, string name)

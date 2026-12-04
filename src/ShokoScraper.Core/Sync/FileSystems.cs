@@ -132,6 +132,7 @@ public sealed class InMemoryFileSystem(PathRules rules) : IFileSystem
     private readonly HashSet<string> _folders = new(rules.Comparer);
     private readonly HashSet<string> _readOnlyFolders = new(rules.Comparer);
     private readonly HashSet<string> _noLinkFolders = new(rules.Comparer);
+    private readonly HashSet<string> _locked = new(rules.Comparer);
 
     /// <summary>Mutating calls, in order, as <c>"write path"</c>, <c>"replace a -> b"</c>, <c>"delete path"</c>.</summary>
     public List<string> Operations { get; } = [];
@@ -173,6 +174,13 @@ public sealed class InMemoryFileSystem(PathRules rules) : IFileSystem
         return this;
     }
 
+    /// <summary>Makes reads of a file fail, like a file a media server holds open on Windows.</summary>
+    public InMemoryFileSystem Lock(string path)
+    {
+        _locked.Add(path);
+        return this;
+    }
+
     /// <summary>Makes writes into a folder fail like a read-only mount.</summary>
     public InMemoryFileSystem MakeReadOnly(string folder)
     {
@@ -189,6 +197,7 @@ public sealed class InMemoryFileSystem(PathRules rules) : IFileSystem
     /// <inheritdoc />
     public byte[] ReadAllBytes(string path)
     {
+        ThrowIfLocked(path);
         var content = _files.TryGetValue(path, out var found) ? found : throw new FileNotFoundException("No such file.", path);
         BytesRead += content.Length;
         return content.ToArray();
@@ -226,7 +235,7 @@ public sealed class InMemoryFileSystem(PathRules rules) : IFileSystem
 
     /// <inheritdoc />
     public long GetLength(string path)
-        => _files.TryGetValue(path, out var content) ? content.Length : throw new FileNotFoundException("No such file.", path);
+        => _locked.Contains(path) ? throw Locked(path) : _files.TryGetValue(path, out var content) ? content.Length : throw new FileNotFoundException("No such file.", path);
 
     /// <inheritdoc />
     public Stream OpenRead(string path) => new MemoryStream(ReadAllBytes(path), writable: false);
@@ -252,6 +261,15 @@ public sealed class InMemoryFileSystem(PathRules rules) : IFileSystem
         _files[link] = content;
         return true;
     }
+
+    private void ThrowIfLocked(string path)
+    {
+        if (_locked.Contains(path))
+            throw Locked(path);
+    }
+
+    private static IOException Locked(string path)
+        => new($"The process cannot access the file '{path}' because it is being used by another process.");
 
     private sealed class CommitStream(Action<byte[]> commit) : MemoryStream
     {

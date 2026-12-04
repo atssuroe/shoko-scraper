@@ -119,37 +119,46 @@ public static class ImageDiff
                 continue;
             }
 
-            var entry = ledger.Get(path);
-            var exists = fileSystem.FileExists(path);
-            if (exists && entry is { IsImage: true } owned)
+            try
             {
-                var length = fileSystem.GetLength(path);
-                if (owned.ImageId == image.ImageId && length == owned.Size && (image.Size is null || image.Size == owned.Size))
+                var entry = ledger.Get(path);
+                var exists = fileSystem.FileExists(path);
+                if (exists && entry is { IsImage: true } owned)
                 {
-                    var isRecorded = owned.ShowKey == showKey && (anime is null || (owned.AnidbAnimeIds ?? []).SequenceEqual(anime));
-                    actions.Add(isRecorded
-                        ? new(ImageActionKind.Unchanged, path, image.ImageId, owned.Size)
-                        : new(ImageActionKind.Adopt, path, image.ImageId, owned.Size, Hash: owned.Hash));
-                    continue;
-                }
+                    var length = fileSystem.GetLength(path);
+                    if (owned.ImageId == image.ImageId && length == owned.Size && (image.Size is null || image.Size == owned.Size))
+                    {
+                        var isRecorded = owned.ShowKey == showKey && (anime is null || (owned.AnidbAnimeIds ?? []).SequenceEqual(anime));
+                        actions.Add(isRecorded
+                            ? new(ImageActionKind.Unchanged, path, image.ImageId, owned.Size)
+                            : new(ImageActionKind.Adopt, path, image.ImageId, owned.Size, Hash: owned.Hash));
+                        continue;
+                    }
 
-                // Another image goes here: overwrite only a file that is still exactly what was written.
-                if (length != owned.Size || HashOf(fileSystem, path) != owned.Hash)
+                    // Another image goes here: overwrite only a file that is still exactly what was written.
+                    if (length != owned.Size || HashOf(fileSystem, path) != owned.Hash)
+                    {
+                        actions.Add(new(ImageActionKind.Conflict, path, image.ImageId, Reason: "changed by hand since it was written; left as is", ReleaseOwnership: true));
+                        continue;
+                    }
+                }
+                else if (exists)
                 {
-                    actions.Add(new(ImageActionKind.Conflict, path, image.ImageId, Reason: "changed by hand since it was written; left as is", ReleaseOwnership: true));
+                    // Not ours (or a text entry, which cannot be at an image path): adopt only the very same bytes.
+                    if (entry is null && SameBytes(fileSystem, path, source, image.ImageId) is { } hash)
+                    {
+                        actions.Add(new(ImageActionKind.Adopt, path, image.ImageId, fileSystem.GetLength(path), Hash: hash));
+                        continue;
+                    }
+
+                    actions.Add(new(ImageActionKind.Conflict, path, image.ImageId, Reason: "a file the plugin did not write is in the way"));
                     continue;
                 }
             }
-            else if (exists)
+            catch (Exception exception) when (DiffEngine.IsReadError(exception))
             {
-                // Not ours (or a text entry, which cannot be at an image path): adopt only the very same bytes.
-                if (entry is null && SameBytes(fileSystem, path, source, image.ImageId) is { } hash)
-                {
-                    actions.Add(new(ImageActionKind.Adopt, path, image.ImageId, fileSystem.GetLength(path), Hash: hash));
-                    continue;
-                }
-
-                actions.Add(new(ImageActionKind.Conflict, path, image.ImageId, Reason: "a file the plugin did not write is in the way"));
+                // Kept in the ledger: still ours, only unreadable right now.
+                actions.Add(new(ImageActionKind.Conflict, path, image.ImageId, Reason: DiffEngine.UnreadableReason(exception)));
                 continue;
             }
 
@@ -219,9 +228,16 @@ public static class ImageDiff
     {
         if (!fileSystem.FileExists(entry.Path))
             return new(ImageActionKind.Forget, entry.Path, entry.ImageId);
-        return fileSystem.GetLength(entry.Path) == entry.Size && HashOf(fileSystem, entry.Path) == entry.Hash
-            ? new(ImageActionKind.Delete, entry.Path, entry.ImageId, entry.Size)
-            : new(ImageActionKind.Conflict, entry.Path, entry.ImageId, Reason: "changed by hand since it was written; not deleted", ReleaseOwnership: true);
+        try
+        {
+            return fileSystem.GetLength(entry.Path) == entry.Size && HashOf(fileSystem, entry.Path) == entry.Hash
+                ? new(ImageActionKind.Delete, entry.Path, entry.ImageId, entry.Size)
+                : new(ImageActionKind.Conflict, entry.Path, entry.ImageId, Reason: "changed by hand since it was written; not deleted", ReleaseOwnership: true);
+        }
+        catch (Exception exception) when (DiffEngine.IsReadError(exception))
+        {
+            return new(ImageActionKind.Conflict, entry.Path, entry.ImageId, Reason: DiffEngine.UnreadableReason(exception));
+        }
     }
 
     // The file's hash when it holds exactly the image's bytes, else null.

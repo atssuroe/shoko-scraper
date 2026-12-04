@@ -115,8 +115,17 @@ public sealed class ImageBrowser(IImageManager imageManager)
     {
         if (imageManager.GetImageByID(imageId, false) is not { } image || image.GetStream() is not { } stream)
             return null;
-        var type = image.ContentType is { Length: > 0 } known && known.StartsWith("image/", StringComparison.OrdinalIgnoreCase) ? known : "application/octet-stream";
-        return (stream, type);
+        return (stream, SafeContentType(image.ContentType));
+    }
+
+    // Raster types only: an SVG served inline on Shoko's origin could run script there. Anything else downloads.
+    private static readonly string[] RasterTypes = ["image/jpeg", "image/png", "image/webp", "image/gif", "image/avif", "image/bmp"];
+
+    /// <summary>The content type to serve an image's bytes with: its own if it is a raster type, else a download.</summary>
+    internal static string SafeContentType(string? contentType)
+    {
+        var type = contentType?.Split(';')[0].Trim();
+        return RasterTypes.FirstOrDefault(raster => string.Equals(raster, type, StringComparison.OrdinalIgnoreCase)) ?? "application/octet-stream";
     }
 
     private static IReadOnlyList<IImage> ImagesOf(IShokoSeries series, ImageEntityType type)

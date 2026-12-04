@@ -154,4 +154,14 @@ public class ImageBrowserTests
     [Fact]
     public void Unknown_tab_keys_are_refused()
         => Assert.Null(ImageBrowser.ParseType("clearart"));
+
+    [Theory]
+    [InlineData("image/jpeg", "image/jpeg")]
+    [InlineData("image/PNG", "image/png")]
+    [InlineData("image/webp; charset=binary", "image/webp")]
+    [InlineData("image/svg+xml", "application/octet-stream")]
+    [InlineData("text/html", "application/octet-stream")]
+    [InlineData(null, "application/octet-stream")]
+    public void Only_raster_types_are_served_as_images(string? stored, string served)
+        => Assert.Equal(served, ImageBrowser.SafeContentType(stored));
 }

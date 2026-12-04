@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.0.2
+
+- Fixed: on a new install, the first start wrote the whole library a few seconds after Shoko started, before Dry run
+  could be turned on. Turning artwork on by default no longer counts as a settings change that re-renders everything.
+- Fixed: *Rebuild all* and the library audit reached most shows twice. A rebuild under-reported what it wrote, and an
+  audit could count a show's images against the copy budget twice and report them as waiting.
+- Fixed: a show synced while a rebuild or audit ran used, and could run out, the bulk run's copy budget. It now has
+  its own.
+- Fixed: one sidecar or image that could not be read (held open by a media server on Windows, no permission) stopped
+  the whole batch, rebuild or purge. It is now left as is, reported, and tried again next time.
+- Fixed: when a pass failed or was cancelled partway, files written by earlier shows could be left out of the ledger
+  and later reported as someone else's.
+- The plugin page serves Shoko's images only as JPEG, PNG, WebP, GIF, AVIF or BMP, with `nosniff`; anything else
+  (an SVG) downloads instead of opening.
+
 ## 2.0.1 (2026-12-03)
 
 - The plugin has a logo: Shoko shows its icon and thumbnail in the plugin list and the plugin browser.
