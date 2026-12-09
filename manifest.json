@@ -26,6 +26,25 @@
   "is_meta": false,
   "releases": [
     {
+      "version": "2.0.3",
+      "tag": "v2.0.3",
+      "released_at": "2026-12-09T07:19:53.2058552Z",
+      "channel": "Stable",
+      "release_notes": "Shoko Scraper 2.0.3\r\n\r\n- Fixed: when another show\u0027s video arrived in a subfolder of a show\u0027s folder, the show kept its show files in the now-shared folder.\r\n- Fixed: the per-series dry-run audit ignored Managed folders and Exclude paths, and showed full paths for episode stills on Windows.\r\n- Fixed (Absolute numbering): an episode added within 10 minutes of the show\u0027s last pass was skipped until the next change.\r\n- Fixed (Absolute and AniDB numbering): a file holding a special and a regular episode got no episode still.\r\n- Faster on large libraries: managed folders are read once per batch, rebuilds resolve each show once, and the worker syncs bursts 20 shows at a time.",
+      "is_meta": false,
+      "dependencies": [],
+      "archives": [
+        {
+          "runtime": "any",
+          "abstraction": "6.0.0",
+          "url": "https://github.com/atssuroe/shoko-scraper/releases/download/v2.0.3/ShokoScraper-v2.0.3-any.zip",
+          "checksum": "sha256:47947f8b23205d75c2aa837c663a54b0029bd53eb3785f6ecbfd202c53191011",
+          "packed_size": 328287,
+          "unpacked_size": 875444
+        }
+      ]
+    },
+    {
       "version": "2.0.2",
       "tag": "v2.0.2",
       "released_at": "2026-12-04T07:10:44.9247985Z",
