@@ -101,7 +101,9 @@ public sealed class ArtworkResolver(IMetadataService metadataService)
         var thumbs = new Dictionary<int, IReadOnlyList<ImageInfo>>();
         if (options.Slots.Contains(ArtSlot.EpisodeThumb))
         {
-            foreach (var episode in episodes.Select(file => file.Episodes[0]).DistinctBy(episode => episode.AnidbEpisodeId))
+            // Every episode of a file, not only its first: the numbering modes reorder a file's episodes (regular before
+            // special), and the planner takes the still of whichever comes first then.
+            foreach (var episode in episodes.SelectMany(file => file.Episodes).DistinctBy(episode => episode.AnidbEpisodeId))
                 thumbs[episode.AnidbEpisodeId] = ForEpisode(episode, shokoMode);
         }
 

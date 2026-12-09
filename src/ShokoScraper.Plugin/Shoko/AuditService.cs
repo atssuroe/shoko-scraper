@@ -49,7 +49,8 @@ public sealed class AuditService(
         var collection = collector.CollectForAnime(series.AnidbAnimeID, ResolverOptions.From(config), rules);
         var sets = collection.Sets;
         var fileSystem = new PhysicalFileSystem();
-        var safety = new SafetyRules([.. videoService.GetAllManagedFolders().Select(folder => folder.Path)], rules);
+        // The settings' folders and exclusions, as a real pass applies them.
+        var scope = ShokoScraper.Plugin.Sync.SyncScope.From(config, videoService.GetAllManagedFolders(), rules);
 
         var report = new StringBuilder();
         var title = IdentityResolver.ChooseTitle(series, config.PreferredTitleLanguage);
@@ -82,7 +83,10 @@ public sealed class AuditService(
                     report.Append(CultureInfo.InvariantCulture, $"    note: {note}\n");
             }
 
-            var render = ShowRenderer.Render(set.ShowKey, set.Files, set.ForeignVideoPaths, config.ToRenderOptions(), rules);
+            var files = scope.FilesInScope(set.Files);
+            if (files.Count < set.Files.Count)
+                report.Append(CultureInfo.InvariantCulture, $"note: {set.Files.Count - files.Count} file(s) are in managed folders the settings leave out; nothing is written for them.\n");
+            var render = ShowRenderer.Render(set.ShowKey, files, set.ForeignVideoPaths, config.ToRenderOptions(), rules);
             foreach (var warning in render.Warnings)
                 report.Append(CultureInfo.InvariantCulture, $"warning: {warning}\n");
             if (render.IsDeferred)
@@ -92,7 +96,7 @@ public sealed class AuditService(
             }
 
             // The diff only reads the ledger; nothing is applied.
-            var plan = DiffEngine.Diff(set.ShowKey, render.Files, ledgerStore.Ledger, fileSystem, safety);
+            var plan = scope.Trim(DiffEngine.Diff(set.ShowKey, scope.Desired(render.Files), ledgerStore.Ledger, fileSystem, scope.Safety));
             report.Append(CultureInfo.InvariantCulture, $"\nPlan: {plan.Count(SyncActionKind.Write)} to write, {plan.Count(SyncActionKind.Unchanged) + plan.Count(SyncActionKind.Adopt)} already up to date, {plan.Count(SyncActionKind.Conflict)} conflict(s)\n");
             foreach (var action in plan.Actions)
             {
@@ -101,7 +105,7 @@ public sealed class AuditService(
                     report.Append(Encoding.UTF8.GetString(bytes));
             }
 
-            AppendArtwork(report, set, config, fileSystem, safety);
+            AppendArtwork(report, set, files, config, fileSystem, scope);
         }
 
         var file = paths.GetCacheFile(Path.Combine("audit", $"{series.AnidbAnimeID}-{clock.GetLocalNow():yyyyMMdd-HHmmss}.txt"));
@@ -115,7 +119,7 @@ public sealed class AuditService(
     }
 
     // The artwork the show would get (milestone A3): every slot's choice and why, then what a pass would do on disk.
-    private void AppendArtwork(StringBuilder report, ShowSet set, ShokoScraperConfig config, IFileSystem fileSystem, SafetyRules safety)
+    private void AppendArtwork(StringBuilder report, ShowSet set, IReadOnlyList<FileIdentity> files, ShokoScraperConfig config, IFileSystem fileSystem, ShokoScraper.Plugin.Sync.SyncScope scope)
     {
         var options = config.ToArtworkOptions() with { Enabled = true };
         var targets = options.Targets == ArtworkTargets.None ? "none" : options.Targets.ToString();
@@ -123,8 +127,8 @@ public sealed class AuditService(
         if (!config.ArtworkEnabled)
             report.Append("Artwork is off in the settings: this is what turning it on would do.\n");
 
-        var artwork = artworkResolver.Resolve(set.Files, options, config.RespectPreferredOrdering);
-        var result = ArtworkPlanner.Plan(set.ShowKey, set.Files, set.ForeignVideoPaths, artwork, options, LibraryPaths.Rules, config.NumberingMode, config.PlexmatchFollowsAbsolute);
+        var artwork = artworkResolver.Resolve(files, options, config.RespectPreferredOrdering);
+        var result = ArtworkPlanner.Plan(set.ShowKey, files, set.ForeignVideoPaths, artwork, options, LibraryPaths.Rules, config.NumberingMode, config.PlexmatchFollowsAbsolute);
         if (result.IsDeferred)
         {
             report.Append("Deferred, as above.\n");
@@ -135,7 +139,7 @@ public sealed class AuditService(
         foreach (var slot in result.Slots)
         {
             var choice = slot.Choice;
-            var subject = slot.Subject.StartsWith('/') ? Path.GetFileName(slot.Subject) : slot.Subject;
+            var subject = SubjectOf(slot.Slot, slot.Subject);
             report.Append(CultureInfo.InvariantCulture, $"{Label(slot.Slot)}, {subject}: ");
             report.Append(choice.State switch
             {
@@ -153,11 +157,15 @@ public sealed class AuditService(
 
         // Reads lengths (and, only to prove a foreign file identical, bytes); applies nothing.
         var budget = (long)config.ArtworkMaxMbPerPass * 1024 * 1024;
-        var plan = ImageDiff.Diff(result, ledgerStore.Ledger, fileSystem, safety, imageSource, budget);
+        var plan = scope.Trim(ImageDiff.Diff(scope.Trim(result), ledgerStore.Ledger, fileSystem, scope.Safety, imageSource, budget));
         report.Append(CultureInfo.InvariantCulture, $"\nArtwork plan: {plan.Count(ImageActionKind.Copy)} to copy ({plan.PlannedBytes / 1024.0 / 1024.0:0.0} MB), {plan.Count(ImageActionKind.Link)} hard link(s), {plan.Count(ImageActionKind.Unchanged) + plan.Count(ImageActionKind.Adopt)} already up to date, {plan.Count(ImageActionKind.Delete)} to delete, {plan.Count(ImageActionKind.Keep)} kept while Shoko downloads, {plan.Count(ImageActionKind.Deferred)} left for later passes, {plan.Count(ImageActionKind.Conflict)} conflict(s)\n");
         foreach (var action in plan.Actions.Where(action => action.Kind is not ImageActionKind.Unchanged))
             report.Append(CultureInfo.InvariantCulture, $"  {action.Kind}: {action.Path}{(action.LinkTo is null ? "" : " -> " + Path.GetFileName(action.LinkTo))}{(action.Reason is null ? "" : " (" + action.Reason + ")")}\n");
     }
+
+    /// <summary>What a slot is for, as the report names it: an episode still's video by file name (any OS), else the subject.</summary>
+    internal static string SubjectOf(ArtSlot slot, string subject)
+        => slot == ArtSlot.EpisodeThumb ? subject[(subject.LastIndexOfAny(['/', '\\']) + 1)..] : subject;
 
     private static string Label(ArtSlot slot) => slot switch
     {

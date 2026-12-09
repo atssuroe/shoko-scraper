@@ -158,11 +158,18 @@ public sealed class ShokoEventBridge(
     private void OnReleaseSaved(object? sender, VideoReleaseSavedEventArgs e)
         => Guard("ReleaseSaved", () =>
         {
-            // For a brand-new anime the series may not exist yet; the cross references still name the AniDB entry.
-            var keys = Keys(anime: e.Video.CrossReferences.Select(xref => xref.AnidbAnimeID));
+            var keys = ReleaseSavedKeys(e.Video);
             logger.LogDebug("Shoko Scraper: release saved for video {VideoID} ({Files}); series known: {SeriesCount}", e.Video.LocalID, FileNames(e.Video), e.Video.Series.Count);
             return keys;
         });
+
+    /// <summary>
+    ///   What a saved release dirties: its AniDB entries (for a brand-new anime the series may not exist yet; the cross
+    ///   references still name the entry) and the video's folders, since a video newly matched there can make another
+    ///   show's folder a shared one.
+    /// </summary>
+    internal static DirtyKeys ReleaseSavedKeys(IVideo video)
+        => Keys(anime: video.CrossReferences.Select(xref => xref.AnidbAnimeID), folders: video.Files.Select(file => FolderOf(file.Path)));
 
     private void OnReleaseDeleted(object? sender, VideoReleaseDeletedEventArgs e)
         => Guard("ReleaseDeleted", () =>

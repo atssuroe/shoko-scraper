@@ -95,7 +95,19 @@ public sealed class SidecarWorker(
         }
     }
 
-    private async Task Process(IReadOnlyList<string> keys, int graceMinutes, CancellationToken token)
+    // A burst (a settings change, a rebuild at startup, many re-checks falling due) goes in batches like a rebuild:
+    // events slip in between, the ledger is saved after each, and a failure retries only its own batch.
+    internal async Task Process(IReadOnlyList<string> keys, int graceMinutes, CancellationToken token)
+    {
+        foreach (var batch in keys.Chunk(SidecarSync.BatchSize))
+        {
+            if (token.IsCancellationRequested)
+                return;
+            await ProcessBatch(batch, graceMinutes, token).ConfigureAwait(false);
+        }
+    }
+
+    private async Task ProcessBatch(IReadOnlyList<string> keys, int graceMinutes, CancellationToken token)
     {
         try
         {

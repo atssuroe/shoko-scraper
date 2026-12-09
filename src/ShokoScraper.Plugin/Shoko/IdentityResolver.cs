@@ -235,7 +235,8 @@ public sealed class IdentityResolver(IMetadataService metadataService, TimeProvi
         var ordering = show is null ? null
             : place is null || place.IsDefault ? show.Orderings?.FirstOrDefault(candidate => candidate.IsDefault)
             : show.Orderings?.FirstOrDefault(candidate => candidate.ID == place.OrderingID);
-        if (ordering is null || CountedNumbers(ordering) is not { } numbers || !numbers.TryGetValue(link.ProviderID!.ID, out var counted))
+        // A count cached before this episode was added lacks it: count again once before giving up on the file.
+        if (ordering is null || !TryCounted(ordering, link.ProviderID!.ID, refresh: false, out var counted) && !TryCounted(ordering, link.ProviderID!.ID, refresh: true, out counted))
         {
             context.Note($"TMDB episode {link.ProviderID!.ID} has no absolute number and its ordering cannot be counted; absolute numbering skips the file");
             return null;
@@ -245,19 +246,34 @@ public sealed class IdentityResolver(IMetadataService metadataService, TimeProvi
         return counted;
     }
 
+    internal int CachedCounts
+    {
+        get
+        {
+            lock (_countLock)
+                return _counted.Count;
+        }
+    }
+
     private static readonly TimeSpan CountCacheTime = TimeSpan.FromMinutes(10);
     private readonly System.Threading.Lock _countLock = new();
     private readonly Dictionary<string, (DateTimeOffset At, IReadOnlyDictionary<string, int> Numbers)> _counted = new(StringComparer.Ordinal);
 
+    private bool TryCounted(IOrdering ordering, string episodeId, bool refresh, out int counted)
+    {
+        counted = 0;
+        return CountedNumbers(ordering, refresh) is { } numbers && numbers.TryGetValue(episodeId, out counted);
+    }
+
     // Regular episodes of the ordering in season and episode order, numbered from 1; cached so a long run is counted
-    // once per pass, not once per file.
-    private IReadOnlyDictionary<string, int>? CountedNumbers(IOrdering ordering)
+    // once per pass, not once per file. A refresh counts again whatever the cache holds.
+    private IReadOnlyDictionary<string, int>? CountedNumbers(IOrdering ordering, bool refresh = false)
     {
         var key = ordering.ID.ToString();
         var now = clock.GetUtcNow();
         lock (_countLock)
         {
-            if (_counted.TryGetValue(key, out var cached) && now - cached.At < CountCacheTime)
+            if (!refresh && _counted.TryGetValue(key, out var cached) && now - cached.At < CountCacheTime)
                 return cached.Numbers;
         }
 
@@ -275,7 +291,13 @@ public sealed class IdentityResolver(IMetadataService metadataService, TimeProvi
         for (var index = 0; index < places.Count; index++)
             numbers.TryAdd(places[index].Id, index + 1);
         lock (_countLock)
+        {
+            // Orderings not counted for a while are dropped, so the cache holds only what recent passes used.
+            foreach (var stale in _counted.Where(pair => now - pair.Value.At >= CountCacheTime).Select(pair => pair.Key).ToList())
+                _counted.Remove(stale);
             _counted[key] = (now, numbers);
+        }
+
         return numbers;
     }
 

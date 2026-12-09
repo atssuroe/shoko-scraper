@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.0.3
+
+- Fixed: when another show's video arrived in a subfolder of a show's folder (moved there, or newly matched), the show
+  was not looked at again, so its show files stayed in a folder it now shares. Changes in a folder now also re-check
+  shows with files in the folders above it, and a newly matched video dirties its folder.
+- Fixed: the per-series dry-run audit ignored *Managed folders* and *Exclude paths*, so it could show writes a real
+  pass skips. It now applies them, and names episode stills by file name on Windows too.
+- Fixed (Absolute numbering): an episode added within 10 minutes of the show's last pass was skipped until the next
+  change; the count is now redone when an episode is missing from it.
+- Fixed (Absolute and AniDB numbering): a file holding a special and a regular episode got no episode still.
+- Faster on large libraries: each batch reads a managed folder's videos once instead of once per show, and only the
+  videos near a show are checked; a rebuild no longer resolves a show's files once per batch it appears in; and the
+  worker syncs a burst (after a settings change) 20 shows at a time, saving progress between batches and retrying only
+  a batch that failed.
+
 ## 2.0.2
 
 - Fixed: on a new install, the first start wrote the whole library a few seconds after Shoko started, before Dry run

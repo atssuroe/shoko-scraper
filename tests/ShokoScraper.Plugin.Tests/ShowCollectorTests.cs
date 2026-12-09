@@ -83,4 +83,25 @@ public class ShowCollectorTests
 
         Assert.Equal([stranger.Path], set.ForeignVideoPaths);
     }
+
+    [Fact]
+    public void Only_videos_in_the_shows_top_level_folders_are_foreign()
+    {
+        var series = _shoko.Series(17617);
+        var other = _shoko.Series(99);
+        _shoko.TmdbShow(Show, "Frieren", 2023, linkedSeries: [series]);
+        var own = _shoko.File("Frieren/S1/01.mkv", [_shoko.Episode(series, 1, 1, links: [FakeShoko.Link(Show, 11, 1, 1)])]);
+        var near = _shoko.File("Frieren/S2/other.mkv", [_shoko.Episode(other, 9, 1)]);
+        var far = _shoko.File("Elsewhere/other.mkv", [_shoko.Episode(other, 10, 2)]);
+        var inRoot = _shoko.File("loose.mkv", [_shoko.Episode(other, 11, 3)]);
+        FakeShoko.Attach(series, own);
+        var folder = own.ManagedFolder;
+        _videos.Setup(v => v.GetManagedFolderByPath(FakeShoko.Root)).Returns(folder);
+        _videos.Setup(v => v.GetVideoFilesInManagedFolder(folder, null)).Returns([own, near, far, inRoot]);
+
+        var set = Assert.Single(_collector.CollectForAnime(17617, ResolverOptions.Default, PathRules.Ordinal).Sets);
+
+        // The layout only looks for other videos below folders between the managed folder and the show's files.
+        Assert.Equal([near.Path], set.ForeignVideoPaths);
+    }
 }

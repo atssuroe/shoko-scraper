@@ -161,9 +161,68 @@ public class NumberingResolverTests
         Assert.Equal("absolute: S01E1000; AniDB: S01E1000 of \"One Piece\"", line);
     }
 
-    private static Mock<IOrdering> Ordering(bool isDefault, params (int Id, int Season, int Number)[] episodes)
+    // A counted show (issue 5): TMDB gives no absolute numbers, so they are counted from its default ordering.
+    private Mock<IOrdering> CountedShow(Mock<IShokoSeries> series, params (int Id, int Season, int Number)[] episodes)
+        => CountedShow("default", episodes);
+
+    private Mock<IOrdering> CountedShow(string orderingName, params (int Id, int Season, int Number)[] episodes)
     {
-        var id = new MetadataGuid(MetadataSource.TMDB, MetadataEntityType.Ordering, "default");
+        var ordering = Ordering(orderingName, isDefault: true, episodes);
+        var show = new Mock<ISeries> { DefaultValue = DefaultValue.Empty };
+        show.Setup(s => s.Orderings).Returns([ordering.Object]);
+        show.Setup(s => s.CrossSourceIDs).Returns([]);
+        show.Setup(s => s.Title).Returns("One Piece");
+        _shoko.Metadata.Setup(m => m.GetSeries(FakeShoko.Guid("series", Show))).Returns(show.Object);
+        return ordering;
+    }
+
+    [Fact]
+    public void An_episode_added_since_the_ordering_was_counted_is_counted_again()
+    {
+        var series = _shoko.Series(69, "One Piece", 1999);
+        var ordering = CountedShow(series, (100001, 1, 1), (100002, 1, 2));
+        Resolve(episodes: _shoko.Episode(series, 1002, 2, links: [FakeShoko.Link(Show, 100002, 1, 2, FakeShoko.TmdbEpisode(Show, 1, 2))]));
+        var newer = Ordering(isDefault: true, (100001, 1, 1), (100002, 1, 2), (100003, 1, 3));
+        ordering.Setup(o => o.Episodes).Returns(newer.Object.Episodes);
+
+        var added = Resolve(episodes: _shoko.Episode(series, 1003, 3, links: [FakeShoko.Link(Show, 100003, 1, 3, FakeShoko.TmdbEpisode(Show, 1, 3))]));
+
+        Assert.Equal(MediaKind.Episode, added.Identity.Kind);
+        Assert.Equal(3, added.Identity.Episodes.Single().Absolute);
+    }
+
+    [Fact]
+    public void Counts_not_used_for_a_while_are_dropped()
+    {
+        var clock = new SteppingClock(_shoko.Clock.GetUtcNow());
+        var resolver = new IdentityResolver(_shoko.Metadata.Object, clock);
+        var series = _shoko.Series(69, "One Piece", 1999);
+        CountedShow("first", (100001, 1, 1));
+        resolver.Resolve(_shoko.File("One Piece/1.mkv", [_shoko.Episode(series, 1001, 1, links: [FakeShoko.Link(Show, 100001, 1, 1, FakeShoko.TmdbEpisode(Show, 1, 1))])]), ResolverOptions.Default);
+        Assert.Equal(1, resolver.CachedCounts);
+        clock.Advance(TimeSpan.FromMinutes(11));
+        CountedShow("second", (100001, 1, 1));   // the show's ordering is another one from now on
+
+        resolver.Resolve(_shoko.File("One Piece/1.mkv", [_shoko.Episode(series, 1001, 1, links: [FakeShoko.Link(Show, 100001, 1, 1, FakeShoko.TmdbEpisode(Show, 1, 1))])]), ResolverOptions.Default);
+
+        Assert.Equal(1, resolver.CachedCounts);
+    }
+
+    private sealed class SteppingClock(DateTimeOffset start) : TimeProvider
+    {
+        private DateTimeOffset _now = start;
+
+        public override DateTimeOffset GetUtcNow() => _now;
+
+        public void Advance(TimeSpan by) => _now += by;
+    }
+
+    private static Mock<IOrdering> Ordering(bool isDefault, params (int Id, int Season, int Number)[] episodes)
+        => Ordering("default", isDefault, episodes);
+
+    private static Mock<IOrdering> Ordering(string name, bool isDefault, params (int Id, int Season, int Number)[] episodes)
+    {
+        var id = new MetadataGuid(MetadataSource.TMDB, MetadataEntityType.Ordering, name);
         var ordering = new Mock<IOrdering> { DefaultValue = DefaultValue.Empty };
         ordering.Setup(o => o.ID).Returns(id);
         ordering.Setup(o => o.IsDefault).Returns(isDefault);

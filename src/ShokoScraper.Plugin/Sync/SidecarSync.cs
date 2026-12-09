@@ -130,7 +130,15 @@ public sealed class SidecarSync(
         // ledger; a second pass would find nothing to do, overwrite the first pass's counts and, in an audit, count
         // its planned copies against the budget twice.
         public HashSet<string> Done { get; } = new(StringComparer.Ordinal);
+
+        // AniDB entries already collected in this run. Collecting an entry resolves every file of it and of the
+        // entries sharing its TMDB shows, and yields every show those files make, so a later batch has nothing to add:
+        // skipping it is the same as one batch over the whole library, without resolving the files again.
+        public HashSet<int> Collected { get; } = [];
     }
+
+    /// <summary>Keys synced at a time by a rebuild, an audit and the worker, so events slip in and progress is saved between batches.</summary>
+    internal const int BatchSize = 20;
 
     /// <summary>Managed folders where hard links failed and stills were copied instead.</summary>
     public IReadOnlyCollection<string> LinkFallbackFolders
@@ -299,7 +307,7 @@ public sealed class SidecarSync(
 
         // Shows the ledger knows but Shoko no longer has are cleaned up too.
         var showKeys = ledgerStore.Ledger.All().Select(entry => "show:" + entry.ShowKey).Distinct().ToList();
-        var batches = anime.Select(id => "anidb:" + id.ToString(CultureInfo.InvariantCulture)).Concat(showKeys).Chunk(20).ToList();
+        var batches = anime.Select(id => "anidb:" + id.ToString(CultureInfo.InvariantCulture)).Concat(showKeys).Chunk(BatchSize).ToList();
         var summaries = new Dictionary<string, ShowRunSummary>(StringComparer.Ordinal);
         var skipped = new Dictionary<string, SkippedFile>(StringComparer.Ordinal);
         progress?.Report(0);
@@ -341,12 +349,7 @@ public sealed class SidecarSync(
         var dryRun = dryRunOverride ?? config.DryRun;
         var resolverOptions = ResolverOptions.From(config);
         var renderOptions = config.ToRenderOptions();
-        var allRoots = videoService.GetAllManagedFolders().ToList();
-        var includedRoots = (config.IncludeManagedFolders.Count == 0 ? allRoots : allRoots.Where(folder => config.IncludeManagedFolders.Contains(folder.ID)))
-            .Select(folder => PathRules.Normalize(folder.Path)).ToList();
-        var allRootPaths = allRoots.Select(folder => PathRules.Normalize(folder.Path)).ToList();
-        var safety = new SafetyRules(includedRoots, rules);
-        var excluded = new PathGlob(config.ExcludePathGlobs, rules);
+        var scope = SyncScope.From(config, videoService.GetAllManagedFolders(), rules);
         var fileMode = ParseFileMode(config.FileMode);
         var budgetLeft = run?.BudgetLeft ?? (long)config.ArtworkMaxMbPerPass * 1024 * 1024;
         var rechecks = new List<(string Key, TimeSpan After)>();
@@ -361,24 +364,28 @@ public sealed class SidecarSync(
             else if (key.StartsWith("show:", StringComparison.Ordinal))
                 showKeys.Add(key[5..]);
             else if (key.StartsWith("folder:", StringComparison.Ordinal))
-                showKeys.UnionWith(ledger.All().Where(entry => rules.IsUnderOrEqual(PathRules.FolderOf(entry.Path), key[7..])).Select(entry => entry.ShowKey));
+                showKeys.UnionWith(ledger.All().Where(entry => IsAffectedBy(PathRules.FolderOf(entry.Path), key[7..], scope.AllRoots, rules)).Select(entry => entry.ShowKey));
         }
 
         foreach (var id in anime.ToList())
             showKeys.UnionWith(ledger.EntriesCovering(id).Select(entry => entry.ShowKey));
+        if (run is not null)
+            showKeys.ExceptWith(run.Done);
         foreach (var showKey in showKeys)
             anime.UnionWith(AnimeOfShow(showKey, ledger));
 
         // 2. Whole shows.
         var sets = new Dictionary<string, ShowSet>(StringComparer.Ordinal);
         var skipped = new List<SkippedFile>();
-        var collected = new HashSet<int>();
+        var collected = run?.Collected ?? [];
+        // Read once per batch, not once per run: a video added while a long rebuild runs is seen by the next batch.
+        var videos = new VideoIndex(videoService, rules);
         foreach (var id in anime.Order())
         {
             token.ThrowIfCancellationRequested();
             if (!collected.Add(id))
                 continue;
-            var collection = collector.CollectForAnime(id, resolverOptions, rules);
+            var collection = collector.CollectForAnime(id, resolverOptions, rules, videos);
             skipped.AddRange(collection.Skipped.Select(resolution => new SkippedFile(resolution.Identity.VideoPath, resolution.Identity.Kind.ToString(), resolution.Identity.SkipReason ?? "")));
             foreach (var set in collection.Sets)
             {
@@ -406,7 +413,7 @@ public sealed class SidecarSync(
                 var perFolder = false;
                 if (sets.TryGetValue(showKey, out var set))
                 {
-                    var files = set.Files.Where(file => file.Kind == MediaKind.Pending || includedRoots.Any(root => rules.AreEqual(file.ManagedFolderRoot, root))).ToList();
+                    var files = scope.FilesInScope(set.Files);
                     var render = ShowRenderer.Render(showKey, files, set.ForeignVideoPaths, renderOptions, rules);
                     foreach (var warning in render.Warnings)
                         logger.LogDebug("Shoko Scraper: {Warning}", warning);
@@ -419,16 +426,14 @@ public sealed class SidecarSync(
                     }
 
                     perFolder = render.IsPerFolderLayout;
-                    desired = render.Files.Where(pair => !excluded.Matches(pair.Key)).ToDictionary(pair => pair.Key, pair => pair.Value, rules.Comparer);
+                    desired = scope.Desired(render.Files);
                     showAnime = set.Files.Select(file => file.AnidbEntry.AnimeId).Where(id => id > 0);
                     showFiles = files;
                 }
 
                 // Leave alone what the settings put out of reach: excluded paths, and folders deselected in the settings.
                 // Files under a managed folder Shoko no longer has are ours to clean up.
-                var plan = DiffEngine.Diff(showKey, desired, ledger, fileSystem, safety, showAnime)
-                    .Without(action => excluded.Matches(action.Path)
-                        || (allRootPaths.Any(root => rules.IsStrictlyUnder(action.Path, root)) && !includedRoots.Any(root => rules.IsStrictlyUnder(action.Path, root))));
+                var plan = scope.Trim(DiffEngine.Diff(showKey, desired, ledger, fileSystem, scope.Safety, showAnime));
                 var result = SyncExecutor.Apply(plan, fileSystem, ledger, new ApplyOptions { DryRun = dryRun, FileMode = fileMode, Clock = clock });
                 changed |= !dryRun && (result.Written + result.Deleted + result.Adopted + result.Forgotten > 0 || result.Conflicts.Any(c => c.ReleaseOwnership));
 
@@ -442,7 +447,7 @@ public sealed class SidecarSync(
                 {
                     try
                     {
-                        var outcome = SyncArtwork(showKey, showFiles, set?.ForeignVideoPaths ?? [], showAnime, config, safety, excluded, includedRoots, allRootPaths, dryRun, fileMode, ref budgetLeft, rechecks);
+                        var outcome = SyncArtwork(showKey, showFiles, set?.ForeignVideoPaths ?? [], showAnime, config, scope, dryRun, fileMode, ref budgetLeft, rechecks);
                         artwork = outcome.Run;
                         conflicts.AddRange(outcome.Summary.Conflicts.Select(conflict => $"{conflict.Path} ({conflict.Reason})"));
                         failures.AddRange(outcome.Summary.Failures.Select(failure => $"{failure.Path}: {failure.Error}"));
@@ -480,6 +485,16 @@ public sealed class SidecarSync(
         return new SyncOutcome(summaries, [.. deferred.Order()], [.. skipped.DistinctBy(file => file.Path)], [.. rechecks.DistinctBy(recheck => recheck.Key)]);
     }
 
+    /// <summary>
+    ///   Whether a change of videos in a folder can change what a show with files in another folder needs: files in the
+    ///   folder or below it, and show files in a folder above it, which a video arriving below may make a shared folder
+    ///   (or leaving, a clean one again). Folders above stop below the managed-folder root: a change in a subfolder says
+    ///   nothing about the per-video files of videos sitting in the root itself.
+    /// </summary>
+    internal static bool IsAffectedBy(string fileFolder, string changedFolder, IReadOnlyList<string> managedRoots, PathRules rules)
+        => rules.IsUnderOrEqual(fileFolder, changedFolder)
+            || (rules.IsStrictlyUnder(changedFolder, fileFolder) && managedRoots.Any(root => rules.IsStrictlyUnder(fileFolder, root)));
+
     // One show's artwork: resolve candidates, plan, diff by image identity and size, apply, ask Shoko for missing images.
     private (ArtworkRun Run, ImageSyncSummary Summary) SyncArtwork(
         string showKey,
@@ -487,16 +502,13 @@ public sealed class SidecarSync(
         IReadOnlyList<string> foreign,
         IEnumerable<int>? showAnime,
         ShokoScraperConfig config,
-        SafetyRules safety,
-        PathGlob excluded,
-        IReadOnlyList<string> includedRoots,
-        IReadOnlyList<string> allRootPaths,
+        SyncScope scope,
         bool dryRun,
         UnixFileMode? fileMode,
         ref long budgetLeft,
         List<(string Key, TimeSpan After)> rechecks)
     {
-        var rules = safety.Rules;
+        var rules = scope.Safety.Rules;
         var options = config.ToArtworkOptions();
         ArtworkResult planned;
         if (files is null)
@@ -510,15 +522,10 @@ public sealed class SidecarSync(
             planned = ArtworkPlanner.Plan(showKey, files, foreign, candidates, options, rules, config.NumberingMode, config.PlexmatchFollowsAbsolute);
             if (planned.IsDeferred)
                 return (new ArtworkRun(0, 0, 0, 0, 0, 0, 0, 0, 0, 0), EmptySummary(dryRun));
-            planned = planned with { Images = [.. planned.Images.Where(image => !excluded.Matches(image.Path))] };
+            planned = scope.Trim(planned);
         }
 
-        var plan = ImageDiff.Diff(planned, ledgerStore.Ledger, fileSystem, safety, imageSource, Math.Max(0, budgetLeft), showAnime);
-        plan = plan with
-        {
-            Actions = [.. plan.Actions.Where(action => !excluded.Matches(action.Path)
-                && !(allRootPaths.Any(root => rules.IsStrictlyUnder(action.Path, root)) && !includedRoots.Any(root => rules.IsStrictlyUnder(action.Path, root))))],
-        };
+        var plan = scope.Trim(ImageDiff.Diff(planned, ledgerStore.Ledger, fileSystem, scope.Safety, imageSource, Math.Max(0, budgetLeft), showAnime));
         var summary = ImageSyncExecutor.Apply(plan, fileSystem, ledgerStore.Ledger, imageSource, new ApplyOptions { DryRun = dryRun, FileMode = fileMode, Clock = clock });
         budgetLeft -= dryRun ? plan.PlannedBytes : summary.BytesCopied;
         if (plan.HasMore)
@@ -549,7 +556,7 @@ public sealed class SidecarSync(
         // Hard links failing in a managed folder (SMB, some FUSE mounts): copied instead; said once per folder.
         foreach (var path in summary.LinkFallbacks)
         {
-            var root = allRootPaths.FirstOrDefault(candidate => rules.IsStrictlyUnder(path, candidate)) ?? PathRules.FolderOf(path);
+            var root = scope.AllRoots.FirstOrDefault(candidate => rules.IsStrictlyUnder(path, candidate)) ?? PathRules.FolderOf(path);
             bool first;
             lock (_linkWarned)
                 first = _linkWarned.Add(root);

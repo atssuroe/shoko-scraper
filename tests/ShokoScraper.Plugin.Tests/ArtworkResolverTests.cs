@@ -255,7 +255,7 @@ public sealed class ArtworkResolverTests : IDisposable
     }
 
     [Fact]
-    public void Stills_come_from_the_shoko_episode_and_the_tmdb_episode_for_each_files_first_episode()
+    public void Stills_come_from_the_shoko_episode_and_the_tmdb_episode_for_every_episode_of_a_file()
     {
         Series(1, 2023);
         var shokoEpisode = new Mock<IShokoEpisode> { DefaultValue = DefaultValue.Empty };
@@ -269,7 +269,8 @@ public sealed class ArtworkResolverTests : IDisposable
 
         var artwork = _resolver.Resolve([File("/a/1-2.mkv", 1, Ep(1, 1, 11, 9001), Ep(1, 2, 12, 9002))], Options(ArtworkSourceMode.Shoko), true);
 
-        Assert.Equal([11], artwork.EpisodeThumbs.Keys);
+        // Every episode of the file, not only the first: the numbering modes may put another one first (issue 5).
+        Assert.Equal([11, 12], artwork.EpisodeThumbs.Keys.Order());
         var stills = artwork.EpisodeThumbs[11];
         Assert.Equal(["still.jpg", "other.jpg"], Names(stills));               // the shared image once
         Assert.True(stills[0].IsPreferred);
