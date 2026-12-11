@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.0.4
+
+- Fixed: since 2.0.3, a burst of work for the worker (turning artwork on, a rebuild at startup) gave each batch of 20
+  shows its own copy budget, so a large library could copy many times *Max MB per pass* at once. A wake-up now shares
+  one budget across its batches, and syncs each show once.
+- Fixed: an episode still copied because its main still was not written (someone else's file in the way, an excluded
+  path, a failed copy) was reported as a hard-link failure, with a "hard links do not work" warning for a folder where
+  they do.
+- Fixed: when Shoko failed to schedule an image download the plugin asked for, the failure was silent and the image
+  waited a day; it is now logged and asked for again on the next pass.
+- Fixed: an artwork error was only logged; it now counts as a failure of the show on the dashboard.
+- fanart.tv: after the keys are refused (401/403), no more requests are sent with them until they change or an hour
+  passes.
+
 ## 2.0.3
 
 - Fixed: when another show's video arrived in a subfolder of a show's folder (moved there, or newly matched), the show

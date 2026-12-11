@@ -166,6 +166,13 @@ public sealed class Ledger
         }
     }
 
+    /// <summary>Forgets that an image was requested, so the next pass may ask again (the request failed). Returns whether one was recorded.</summary>
+    public bool ForgetImageRequest(string imageId)
+    {
+        lock (_lock)
+            return _imageRequests.Remove(imageId);
+    }
+
     /// <summary>SHA-256 of some content, lowercase hex.</summary>
     public static string HashOf(byte[] content) => Convert.ToHexStringLower(SHA256.HashData(content));
 

@@ -31,12 +31,35 @@ public partial class SidecarSyncTests
     }
 
     // A second TMDB show, "Other", with one episode in its own folder.
-    private void OtherShow()
+    private Mock<global::Shoko.Abstractions.Metadata.ISeries> OtherShow()
     {
         var other = _shoko.Series(17618, "Other");
-        _shoko.TmdbShow(300000, "Other", 2024, linkedSeries: [other]);
+        var show = _shoko.TmdbShow(300000, "Other", 2024, linkedSeries: [other]);
         _fs.AddFolder(FakeShoko.Root + "/Other");
         FakeShoko.Attach(other, _shoko.File("Other/01.mkv", [_shoko.Episode(other, 276001, 1, links: [FakeShoko.Link(300000, 4900001, 1, 1)])]));
+        return show;
+    }
+
+    [Fact]
+    public async Task A_worker_burst_shares_one_copy_budget_across_its_batches()
+    {
+        ShowPosters(ShokoImage("poster.jpg", 1024 * 1024));
+        var other = OtherShow();
+        var otherPoster = ShokoImage("other-poster.jpg", 1024 * 1024);
+        other.Setup(s => s.GetImages(It.Is<global::Shoko.Abstractions.Metadata.Image.Options.ImageFilteringOptions>(o => o.ImageType == global::Shoko.Abstractions.Metadata.Enums.ImageEntityType.Primary && o.LinkedEntityImages == false))).Returns([otherPoster]);
+        other.Setup(s => s.GetDefaultImageForType(global::Shoko.Abstractions.Metadata.Enums.ImageEntityType.Primary, false)).Returns(otherPoster);
+        LibraryOfTwoBatches();
+        _settings.Current = ArtworkOn(megabytes: 1);
+        var queue = new DebounceQueue(_shoko.Clock);
+        var worker = new SidecarWorker(queue, _sync, _ledger, Mock.Of<ISystemService>(), _shoko.Metadata.Object, _settings, _shoko.Clock, NullLogger<SidecarWorker>.Instance, null!);
+        // Frieren in the first batch of 20, Other in the second.
+        var keys = Enumerable.Range(1, 19).Select(i => "anidb:" + (90000 + i)).Prepend("anidb:17617").Append("anidb:90020").Append("anidb:17618").ToList();
+
+        await worker.Process(keys, graceMinutes: 1, CancellationToken.None);
+
+        Assert.True(_fs.FileExists($"{ShowFolder}/poster.jpg"));
+        Assert.False(_fs.FileExists(FakeShoko.Root + "/Other/poster.jpg"));   // the 1 MB budget was spent: left for the re-check
+        Assert.Equal(1, queue.Count);
     }
 
     [Fact]
@@ -95,6 +118,51 @@ public partial class SidecarSyncTests
         Assert.True(_fs.FileExists($"{ShowFolder}/tvshow.nfo"));   // the second batch ran
         Assert.True(_fs.FileExists(LedgerFile));
         Assert.Equal(20, queue.Count);                             // only the failed batch waits for a retry
+    }
+}
+
+/// <summary>Artwork errors are counted, and a failed download request is asked again (issue 10).</summary>
+public partial class SidecarSyncTests
+{
+    [Fact]
+    public async Task An_artwork_error_is_counted_as_a_failure()
+    {
+        _tmdbShow.Setup(s => s.GetImages(It.IsAny<global::Shoko.Abstractions.Metadata.Image.Options.ImageFilteringOptions>())).Throws(new InvalidOperationException("image store offline"));
+        _settings.Current = ArtworkOn();
+
+        var outcome = await Sync();
+
+        Assert.Contains("artwork: image store offline", outcome.Shows.Single().Failures);
+        Assert.True(_fs.FileExists($"{ShowFolder}/tvshow.nfo"));
+    }
+
+    [Fact]
+    public async Task A_download_shoko_failed_to_schedule_is_asked_for_again()
+    {
+        var waiting = ShokoImage("poster.jpg", 100, downloaded: false);
+        ShowPosters(waiting);
+        _settings.Current = ArtworkOn();
+        _imageManager.Setup(m => m.ScheduleDownloadOfImage(waiting, false)).Returns(Task.FromException(new InvalidOperationException("queue full")));
+
+        var first = await Sync();
+        await Sync();
+
+        _imageManager.Verify(m => m.ScheduleDownloadOfImage(waiting, false), Times.Exactly(2));
+    }
+
+    [Fact]
+    public async Task A_download_shoko_refuses_at_once_is_not_counted_and_asked_for_again()
+    {
+        var waiting = ShokoImage("poster.jpg", 100, downloaded: false);
+        ShowPosters(waiting);
+        _settings.Current = ArtworkOn();
+        _imageManager.Setup(m => m.ScheduleDownloadOfImage(waiting, false)).Throws(new InvalidOperationException("no scheduler"));
+
+        var first = await Sync();
+        await Sync();
+
+        Assert.Equal(0, first.Shows.Single().Artwork!.Requested);
+        _imageManager.Verify(m => m.ScheduleDownloadOfImage(waiting, false), Times.Exactly(2));
     }
 }
 

@@ -390,6 +390,28 @@ public class ImageSyncTests
         Assert.True(_disk.FileExists($"{Show}/poster.jpg"));
         Assert.NotNull(_ledger.Get($"{Show}/poster.jpg"));
     }
+
+    [Fact]
+    public void A_still_copied_because_its_link_target_was_not_written_is_no_link_fallback()
+    {
+        _disk.AddFile($"{Entry}/Ep 01-thumb.jpg", Encoding.UTF8.GetBytes("someone else's thumb"));
+
+        var summary = Sync(StandardShow());
+
+        Assert.Single(summary.Conflicts);                                    // the -thumb file is not ours
+        Assert.Equal("still of episode 1", Encoding.UTF8.GetString(_disk.Files[$"{Entry}/Ep 01.jpg"]));
+        Assert.Empty(summary.LinkFallbacks);                                 // nothing tried to link: links do work here
+    }
+
+    [Fact]
+    public void A_refused_link_is_a_link_fallback()
+    {
+        _disk.DisableHardLinks(Entry);
+
+        var summary = Sync(StandardShow());
+
+        Assert.Equal([$"{Entry}/Ep 01.jpg"], summary.LinkFallbacks);
+    }
 }
 
 public class LedgerMigrationTests

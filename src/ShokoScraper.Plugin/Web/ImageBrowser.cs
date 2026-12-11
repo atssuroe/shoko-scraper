@@ -6,6 +6,10 @@ using Shoko.Abstractions.Metadata.Image;
 using Shoko.Abstractions.Metadata.Image.Options;
 using Shoko.Abstractions.Metadata.Services;
 using Shoko.Abstractions.Metadata.Shoko;
+using System.Threading;
+using System.Threading.Tasks;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace ShokoScraper.Plugin.Web;
 
@@ -51,7 +55,7 @@ public enum ImageRefusal
 ///   series, which also sees the images of its linked TMDB and AniDB entries (fanart.tv's sit on the TMDB show).
 ///   Exists because Shoko 6.0's Images tab has no Banners or Discs view.
 /// </summary>
-public sealed class ImageBrowser(IImageManager imageManager)
+public sealed class ImageBrowser(IImageManager imageManager, ILogger<ImageBrowser>? logger = null)
 {
     /// <summary>The types, in tab order: banners first, since only this page shows them.</summary>
     public static readonly IReadOnlyList<(string Key, string Label, ImageEntityType Type)> Types =
@@ -106,7 +110,11 @@ public sealed class ImageBrowser(IImageManager imageManager)
         if (imageManager.GetImageByID(imageId, false) is not { } image)
             return ImageRefusal.UnknownImage;
         if (!image.IsAvailable)
-            _ = imageManager.ScheduleDownloadOfImage(image, false);
+            imageManager.ScheduleDownloadOfImage(image, false).ContinueWith(
+                task => (logger ?? NullLogger<ImageBrowser>.Instance).LogWarning(task.Exception, "Shoko Scraper: Shoko could not schedule the download of image {ImageId}.", imageId),
+                CancellationToken.None,
+                TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
+                TaskScheduler.Default);
         return ImageRefusal.None;
     }
 

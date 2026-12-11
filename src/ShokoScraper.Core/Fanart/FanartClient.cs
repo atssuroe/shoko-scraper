@@ -32,6 +32,13 @@ public sealed class FanartClient
     private readonly Dictionary<(FanartKind, string), (DateTimeOffset Expires, FanartResult Result)> _cache = [];
     private FanartKeys? _cachedFor;
     private DateTimeOffset _pausedUntil = DateTimeOffset.MinValue;
+
+    // fanart.tv refused the current keys (401/403): answered from here, without a request, until the keys change or
+    // an hour passes (in case the refusal was fanart.tv's own passing trouble).
+    private (DateTimeOffset Until, string? Detail)? _refused;
+
+    /// <summary>How long a refusal of the keys is remembered.</summary>
+    public static readonly TimeSpan RefusalTime = TimeSpan.FromHours(1);
     private TimeSpan _lastPause = TimeSpan.Zero;
 
     /// <summary>Creates the client.</summary>
@@ -75,8 +82,12 @@ public sealed class FanartClient
             if (_cachedFor is null || _cachedFor != keys)
             {
                 _cache.Clear();
+                _refused = null;
                 _cachedFor = keys;
             }
+
+            if (_refused is { } refused && now < refused.Until)
+                return FanartResult.Of(FanartOutcome.Unauthorized, refused.Detail);
 
             if (_cache.TryGetValue((kind, tmdbId), out var cached) && cached.Expires > now)
                 return cached.Result;
@@ -88,6 +99,8 @@ public sealed class FanartClient
 
         lock (_lock)
         {
+            if (result.Outcome == FanartOutcome.Unauthorized && _cachedFor == keys)
+                _refused = (_time.GetUtcNow() + RefusalTime, result.Detail);
             if (result.Outcome is FanartOutcome.Found or FanartOutcome.NotFound && _cachedFor == keys)
             {
                 if (_cache.Count >= MaxCachedEntries)

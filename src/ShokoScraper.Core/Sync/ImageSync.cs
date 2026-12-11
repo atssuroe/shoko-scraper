@@ -361,17 +361,22 @@ public static class ImageSyncExecutor
 
                     case ImageActionKind.Link:
                     {
+                        // Linking needs the target written by this plugin with the same image. Without it (a foreign
+                        // file in the way, an excluded path, a failed copy) the still is copied; only a link the file
+                        // system refused counts as a fallback, which the dashboard reports as links not working there.
                         var target = ledger.Get(action.LinkTo!);
-                        if (target is { IsImage: true } && target.ImageId == action.ImageId && LinkAtomically(fileSystem, action.LinkTo!, action.Path))
+                        var linkable = target is { IsImage: true } && target.ImageId == action.ImageId;
+                        if (linkable && LinkAtomically(fileSystem, action.LinkTo!, action.Path))
                         {
-                            Record(action, LedgerEntryKind.Link, target.Hash, target.Size ?? fileSystem.GetLength(action.Path));
+                            Record(action, LedgerEntryKind.Link, target!.Hash, target.Size ?? fileSystem.GetLength(action.Path));
                             linked++;
                         }
                         else
                         {
                             var (hash, size) = CopyFromShoko(fileSystem, source, action, options);
                             Record(action, LedgerEntryKind.Image, hash, size);
-                            fallbacks.Add(action.Path);
+                            if (linkable)
+                                fallbacks.Add(action.Path);
                             copied++;
                             bytes += size;
                         }

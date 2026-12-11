@@ -150,6 +150,7 @@ public sealed class SidecarSync(
         }
     }
     private readonly SemaphoreSlim _gate = new(1, 1);
+    private readonly ConcurrentQueue<string> _failedRequests = new();
     private readonly ConcurrentQueue<ShowRunSummary> _recent = new();
     private int _bulkRunning;
 
@@ -177,6 +178,28 @@ public sealed class SidecarSync(
         {
             _gate.Release();
         }
+    }
+
+    /// <summary>
+    ///   One worker wake-up, synced in batches like a rebuild: one copy budget for all its batches (not one each, which
+    ///   would multiply <c>ArtworkMaxMbPerPass</c> by the number of batches), and each show synced once.
+    /// </summary>
+    public Burst StartBurst() => new(this, (long)settings.Current.ArtworkMaxMbPerPass * 1024 * 1024);
+
+    /// <summary>A worker wake-up in progress (see <see cref="StartBurst"/>).</summary>
+    public sealed class Burst
+    {
+        private readonly SidecarSync _sync;
+        private readonly BulkRun _run;
+
+        internal Burst(SidecarSync sync, long budgetBytes)
+        {
+            _sync = sync;
+            _run = new BulkRun(budgetBytes);
+        }
+
+        /// <summary>Syncs one batch of the wake-up's keys.</summary>
+        public Task<SyncOutcome> SyncAsync(IReadOnlyCollection<string> keys, CancellationToken token) => _sync.SyncBatchAsync(keys, null, _run, token);
     }
 
     private async Task<SyncOutcome> SyncBatchAsync(IReadOnlyCollection<string> keys, bool? dryRunOverride, BulkRun run, CancellationToken token)
@@ -397,7 +420,10 @@ public sealed class SidecarSync(
         // 3. Render, diff, apply, per show. A show nothing resolves to any more gets an empty plan, which deletes its files.
         var summaries = new List<ShowRunSummary>();
         var deferred = new HashSet<int>();
+        // Download requests Shoko failed to schedule since the last pass may be asked again now.
         var changed = false;
+        while (_failedRequests.TryDequeue(out var failedImage))
+            changed |= ledger.ForgetImageRequest(failedImage);
         // Saved even when a show throws or the pass is cancelled: the files earlier shows wrote are on disk, and a
         // ledger that forgot them would take them for someone else's after a restart.
         try
@@ -457,6 +483,7 @@ public sealed class SidecarSync(
                     catch (Exception exception) when (exception is not OperationCanceledException)
                     {
                         logger.LogWarning(exception, "Shoko Scraper: artwork for {ShowKey} failed; its sidecars were still written. Retrying on the next change.", showKey);
+                        failures.Add($"artwork: {exception.Message}");
                     }
                 }
 
@@ -483,6 +510,33 @@ public sealed class SidecarSync(
         }
 
         return new SyncOutcome(summaries, [.. deferred.Order()], [.. skipped.DistinctBy(file => file.Path)], [.. rechecks.DistinctBy(recheck => recheck.Key)]);
+    }
+
+    // Asks Shoko to download an image. A request Shoko refuses at once is not counted; one that fails later is logged
+    // and handed to the next pass, which forgets it so the image is asked for again instead of after a day.
+    private bool ScheduleDownload(global::Shoko.Abstractions.Metadata.Image.IImage image, string imageId)
+    {
+        Task scheduled;
+        try
+        {
+            scheduled = imageManager.ScheduleDownloadOfImage(image, false);
+        }
+        catch (Exception exception)
+        {
+            logger.LogWarning(exception, "Shoko Scraper: Shoko could not schedule the download of image {ImageId}; asking again on the next pass.", imageId);
+            return false;
+        }
+
+        scheduled.ContinueWith(
+            task =>
+            {
+                logger.LogWarning(task.Exception, "Shoko Scraper: Shoko could not schedule the download of image {ImageId}; asking again on the next pass.", imageId);
+                _failedRequests.Enqueue(imageId);
+            },
+            CancellationToken.None,
+            TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
+            TaskScheduler.Default);
+        return true;
     }
 
     /// <summary>
@@ -544,7 +598,12 @@ public sealed class SidecarSync(
                     if (!ledgerStore.Ledger.TryRecordImageRequest(image.ImageId, clock.GetUtcNow(), RequestInterval)
                         || !Guid.TryParse(image.ImageId, out var id) || imageManager.GetImageByID(id, false) is not { } shokoImage)
                         continue;
-                    _ = imageManager.ScheduleDownloadOfImage(shokoImage, false);
+                    if (!ScheduleDownload(shokoImage, image.ImageId))
+                    {
+                        ledgerStore.Ledger.ForgetImageRequest(image.ImageId);
+                        continue;
+                    }
+
                     requested++;
                 }
 

@@ -99,19 +99,21 @@ public sealed class SidecarWorker(
     // events slip in between, the ledger is saved after each, and a failure retries only its own batch.
     internal async Task Process(IReadOnlyList<string> keys, int graceMinutes, CancellationToken token)
     {
+        // One wake-up shares one copy budget across its batches; what it leaves is re-checked in a later wake-up.
+        var burst = sync.StartBurst();
         foreach (var batch in keys.Chunk(SidecarSync.BatchSize))
         {
             if (token.IsCancellationRequested)
                 return;
-            await ProcessBatch(batch, graceMinutes, token).ConfigureAwait(false);
+            await ProcessBatch(burst, batch, graceMinutes, token).ConfigureAwait(false);
         }
     }
 
-    private async Task ProcessBatch(IReadOnlyList<string> keys, int graceMinutes, CancellationToken token)
+    private async Task ProcessBatch(SidecarSync.Burst burst, IReadOnlyList<string> keys, int graceMinutes, CancellationToken token)
     {
         try
         {
-            var outcome = await sync.SyncAsync(keys, token: token).ConfigureAwait(false);
+            var outcome = await burst.SyncAsync(keys, token).ConfigureAwait(false);
 
             // Shows held back by pending files are looked at again; the link event usually comes first.
             var recheck = TimeSpan.FromSeconds(Math.Clamp(graceMinutes * 60, 5, 60));

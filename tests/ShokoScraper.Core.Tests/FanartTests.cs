@@ -129,6 +129,32 @@ public class FanartClientTests
 
     public FanartClientTests() => _client = new FanartClient(new HttpClient(_handler), _clock);
 
+    [Theory]
+    [InlineData(HttpStatusCode.Unauthorized)]
+    [InlineData(HttpStatusCode.Forbidden)]
+    public async Task Refused_keys_are_not_sent_again_until_they_change_or_an_hour_passes(HttpStatusCode refusal)
+    {
+        _handler.Reply(refusal, "");
+
+        var first = await _client.GetAsync(FanartKind.Tv, "1399", Keys, default);
+        var second = await _client.GetAsync(FanartKind.Tv, "1400", Keys, default);
+        var third = await _client.GetAsync(FanartKind.Movie, "550", Keys, default);
+
+        Assert.All([first, second, third], result => Assert.Equal(FanartOutcome.Unauthorized, result.Outcome));
+        Assert.Single(_handler.Requests);
+
+        _handler.Reply(HttpStatusCode.OK, "{}");
+        await _client.GetAsync(FanartKind.Tv, "1399", new FanartKeys("fixed-key-789", null), default);
+        Assert.Equal(2, _handler.Requests.Count);                               // new keys are tried at once
+
+        _handler.Reply(refusal, "");
+        await _client.GetAsync(FanartKind.Tv, "1399", Keys, default);          // back to the refused keys: refused again
+        _clock.Advance(FanartClient.RefusalTime);
+        _handler.Reply(HttpStatusCode.OK, "{}");
+        await _client.GetAsync(FanartKind.Tv, "1401", Keys, default);
+        Assert.Equal(4, _handler.Requests.Count);                               // an hour later: asked again
+    }
+
     [Fact]
     public async Task Asks_by_tmdb_id_with_the_keys_in_headers_only()
     {
