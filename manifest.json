@@ -26,6 +26,25 @@
   "is_meta": false,
   "releases": [
     {
+      "version": "2.0.4",
+      "tag": "v2.0.4",
+      "released_at": "2026-12-11T23:40:21.7366789Z",
+      "channel": "Stable",
+      "release_notes": "Shoko Scraper 2.0.4\r\n\r\n- Fixed: since 2.0.3, turning artwork on (or another large burst of work) gave each batch of 20 shows its own copy budget, so a large library could copy many times Max MB per pass at once.\r\n- Fixed: a still copied because its main still was not written was reported as a hard-link failure, with a false \u0022hard links do not work\u0022 warning.\r\n- Fixed: a failed image-download request was silent and waited a day; it is now logged and retried on the next pass.\r\n- Fixed: artwork errors now count as show failures on the dashboard.\r\n- fanart.tv: refused keys are not sent again until they change or an hour passes.",
+      "is_meta": false,
+      "dependencies": [],
+      "archives": [
+        {
+          "runtime": "any",
+          "abstraction": "6.0.0",
+          "url": "https://github.com/atssuroe/shoko-scraper/releases/download/v2.0.4/ShokoScraper-v2.0.4-any.zip",
+          "checksum": "sha256:24155137fff8e837fb0e953f45fcff9ee0b265b952a960dea81bce021201af51",
+          "packed_size": 329667,
+          "unpacked_size": 879448
+        }
+      ]
+    },
+    {
       "version": "2.0.3",
       "tag": "v2.0.3",
       "released_at": "2026-12-09T07:19:53.2058552Z",
